@@ -23,6 +23,6 @@ rootProject.name = "Tend"
 
 //include(":app")
 include(":core:rules")
-//include(":core:design")
-//include(":core:data")
+include(":core:design")
+include(":core:data")
 //include(":baselineprofile")

@@ -1,0 +1,86 @@
+package com.norgrove.tend.home
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.norgrove.tend.design.TendIcons
+import com.norgrove.tend.design.TendMotion
+import com.norgrove.tend.design.components.NavItem
+import com.norgrove.tend.design.components.Overline
+import com.norgrove.tend.design.components.SerifTitle
+import com.norgrove.tend.design.components.TendNavBar
+import com.norgrove.tend.design.components.TendPage
+import com.norgrove.tend.design.tokens.TendSpacing
+import com.norgrove.tend.today.TodayRoute
+
+private val tabs = listOf(
+    NavItem("Today", TendIcons.Today, TendIcons.TodayFilled),
+    NavItem("Week", TendIcons.Week, TendIcons.WeekFilled),
+    NavItem("Projects", TendIcons.Projects, TendIcons.ProjectsFilled),
+)
+
+/** The three tabs, ordered by time span. Week and Projects arrive in later phases. */
+@Composable
+fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val padding = PaddingValues(top = top, bottom = 80.dp + bottomInset)
+    val effects = TendMotion.effects<Float>()
+    val fast = TendMotion.fastEffects<Float>()
+
+    TendPage {
+        // Switching tabs cross-fades with a 2% scale: the same app changing view.
+        AnimatedContent(
+            targetState = tab,
+            transitionSpec = { (fadeIn(effects) + scaleIn(effects, initialScale = 0.98f)) togetherWith (fadeOut(fast) + scaleOut(fast, targetScale = 1.02f)) },
+            label = "tabs",
+        ) { t ->
+            when (t) {
+                0 -> TodayRoute(onOpenSettings = onOpenSettings, onChangeCue = onEditAnchor, contentPadding = padding)
+                1 -> ComingSoon("Week", "Coming soon: your weekly review", padding)
+                else -> ComingSoon("Projects", "Coming soon: your bigger goals", padding)
+            }
+        }
+        TendNavBar(tabs, tab, { tab = it }, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** A calm placeholder until its phase. The title sits on the same baseline as Today's. */
+@Composable
+private fun ComingSoon(title: String, line: String, padding: PaddingValues) {
+    Box(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.padding(start = TendSpacing.screenMargin, end = TendSpacing.screenMargin, top = TendSpacing.screenTop)) {
+            // An empty overline line keeps tab titles from jumping between tabs.
+            Overline(" ")
+            Spacer(Modifier.height(4.dp))
+            SerifTitle(title)
+            Spacer(Modifier.height(TendSpacing.group))
+            Text(line, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

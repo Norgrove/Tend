@@ -1,0 +1,172 @@
+package com.norgrove.tend.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import org.robolectric.ParameterizedRobolectricTestRunner
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.norgrove.tend.TodayFixtures
+import com.norgrove.tend.data.Seed
+import com.norgrove.tend.data.TendRepository
+import com.norgrove.tend.data.db.TendDatabase
+import com.norgrove.tend.data.health.SleepAccess
+import com.norgrove.tend.data.toState
+import com.norgrove.tend.design.Tend
+import com.norgrove.tend.design.TendTheme
+import com.norgrove.tend.design.grain
+import com.norgrove.tend.design.components.TendNavBar
+import com.norgrove.tend.design.components.TendPage
+import com.norgrove.tend.design.components.NavItem
+import com.norgrove.tend.design.TendIcons
+import com.norgrove.tend.design.tokens.TendRadius
+import com.norgrove.tend.habit.HabitContent
+import com.norgrove.tend.habit.HabitViewModel
+import com.norgrove.tend.settings.SettingsContent
+import com.norgrove.tend.settings.SettingsUi
+import com.norgrove.tend.setup.SetupContent
+import com.norgrove.tend.today.AnchorSheetContent
+import com.norgrove.tend.today.TodayActions
+import com.norgrove.tend.today.TodayBuilder
+import com.norgrove.tend.today.TodayContent
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+/**
+ * Every phase 1 screen at 390×844 (the renders' size), in light, dark and 200% text. The
+ * images land in app/screenshots, to compare by eye with screens/renders.
+ */
+@RunWith(ParameterizedRobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xhdpi")
+class ScreenshotTest(private val mode: Mode) {
+    @get:Rule val compose = createComposeRule()
+
+    enum class Mode(val suffix: String, val dark: Boolean, val fontScale: Float) {
+        LIGHT("light", false, 1f),
+        DARK("dark", true, 1f),
+        LARGE("200", false, 2f),
+    }
+
+    companion object {
+        @JvmStatic
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
+        fun modes() = Mode.entries.map { arrayOf<Any>(it) }
+    }
+
+    private fun setContent(content: @Composable () -> Unit) {
+        compose.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, mode.fontScale)) {
+                TendTheme(darkTheme = mode.dark, reducedMotion = false) { content() }
+            }
+        }
+    }
+
+    private fun capture(name: String) = compose.onRoot().captureRoboImage("screenshots/$name-${mode.suffix}.png")
+
+    private fun shootAll(name: String, content: @Composable () -> Unit) {
+        setContent(content)
+        capture(name)
+    }
+
+    private val tabs = listOf(
+        NavItem("Today", TendIcons.Today, TendIcons.TodayFilled),
+        NavItem("Week", TendIcons.Week, TendIcons.WeekFilled),
+        NavItem("Projects", TendIcons.Projects, TendIcons.ProjectsFilled),
+    )
+
+    @Composable
+    private fun Today(state: Pair<com.norgrove.tend.data.TendSnapshot, LocalDateTime>) {
+        val ui = TodayBuilder.build(state.first, state.second, TodayFixtures.zone)
+        TendPage {
+            TodayContent(ui, TodayActions.None, androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp))
+            TendNavBar(tabs, 0, {}, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+
+    @Test fun main() = shootAll("Main") { Today(TodayFixtures.morning) }
+
+    @Test fun todayEvening() = shootAll("TodayEvening") { Today(TodayFixtures.evening) }
+
+    @Test fun comeback() = shootAll("Comeback") { Today(TodayFixtures.comeback) }
+
+    @Test fun allDone() = shootAll("AllDone") { Today(TodayFixtures.allDoneToday) }
+
+    @Test fun anchorSheet() = shootAll("AnchorSheet") {
+        val (snap, now) = TodayFixtures.morning
+        val sheet = TodayBuilder.sheet(snap, 1, now, TodayFixtures.zone)!!
+        Box(Modifier.fillMaxSize()) {
+            Today(TodayFixtures.morning)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .clip(RoundedCornerShape(topStart = TendRadius.cornerExtraLarge, topEnd = TendRadius.cornerExtraLarge))
+                    .background(Tend.surfaces.sheet)
+                    .grain()
+                    .padding(top = 28.dp),
+            ) {
+                AnchorSheetContent(sheet, {}, {}, {}, {})
+            }
+        }
+    }
+
+    @Test fun newHabit() {
+        // A new habit, filled in as in the render.
+        val vm = HabitViewModel(repo()).apply {
+            show(null)
+            pickPreset("finish lunch")
+            action.edit { replace(0, length, "go to the gym") }
+            smallest.edit { replace(0, length, "10 minutes") }
+            days = Seed.anchors(TodayFixtures.thursday).first().days
+        }
+        shootAll("Setup") { HabitContent(vm, onBack = {}, onSave = {}) }
+    }
+
+    @Test fun firstRunSetup() {
+        val week = Seed.week()
+        val anchors = Seed.anchors(TodayFixtures.thursday)
+        var step by mutableIntStateOf(0)
+        setContent { SetupContent(step, week, anchors, SleepAccess.NOT_GRANTED, "Jake", {}, {}, {}, {}, {}, {}) }
+        (0 until 5).forEach {
+            step = it
+            compose.waitForIdle()
+            capture("FirstRun-$it")
+        }
+    }
+
+    @Test fun settings() = shootAll("Settings") {
+        val ui = SettingsUi(Seed.week(), Seed.ramp().toState(), Seed.anchors(TodayFixtures.thursday), nudgesOn = true)
+        SettingsContent(ui, SleepAccess.GRANTED, true, {}, {}, {}, {}, {}, {}, {}, {}, {})
+    }
+
+    private fun repo(): TendRepository {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), TendDatabase::class.java).build()
+        return TendRepository(db.dao(), Clock.system(ZoneId.of("Europe/London")))
+    }
+
+}

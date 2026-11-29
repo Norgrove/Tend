@@ -1,0 +1,65 @@
+package com.norgrove.tend.data.backup
+
+import com.norgrove.tend.data.db.Activity
+import com.norgrove.tend.data.db.Anchor
+import com.norgrove.tend.data.db.DayPattern
+import com.norgrove.tend.data.db.Profile
+import com.norgrove.tend.data.db.TendDao
+import com.norgrove.tend.data.db.WakeRamp
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Everything Tend knows, in one file. */
+@Serializable
+data class TendExport(
+    val format: String = FORMAT,
+    val version: Int = VERSION,
+    val profile: Profile?,
+    val ramp: WakeRamp?,
+    val week: List<DayPattern>,
+    val anchors: List<Anchor>,
+    val activity: List<Activity>,
+) {
+    companion object {
+        const val FORMAT = "tend"
+        const val VERSION = 1
+    }
+}
+
+@Singleton
+class Backup @Inject constructor(private val dao: TendDao) {
+    companion object {
+        val json = Json {
+            prettyPrint = true
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+
+        fun encode(export: TendExport): String = json.encodeToString(TendExport.serializer(), export)
+
+        fun decode(text: String): TendExport {
+            val export = json.decodeFromString(TendExport.serializer(), text)
+            require(export.format == TendExport.FORMAT) { "Not a Tend file" }
+            require(export.version <= TendExport.VERSION) { "Made by a newer Tend" }
+            return export
+        }
+    }
+
+    suspend fun export(): String = encode(
+        TendExport(
+            profile = dao.profileNow(),
+            ramp = dao.rampNow(),
+            week = dao.dayPatternsNow(),
+            anchors = dao.anchorsNow(),
+            activity = dao.allActivities(),
+        ),
+    )
+
+    /** Replaces everything with the file's contents, all at once. */
+    suspend fun import(text: String) {
+        val e = decode(text)
+        dao.replaceAll(e.profile, e.ramp, e.week, e.anchors, e.activity)
+    }
+}

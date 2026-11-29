@@ -22,6 +22,10 @@ assets/fonts/              Young Serif and Figtree as TTF for res/font, with the
 
 > Read CLAUDE.md and the docs it lists. Then plan phase 1 from docs/04-phase-1-brief.md: the project structure, the modules, and the order you'll build in. Show me the plan before writing code.
 
+## Building
+
+The Android project lives alongside the pack: `app/`, `core/`, `baselineprofile/` and `build-logic/`. With the Android SDK installed and `local.properties` pointing at it, `./gradlew :app:installDebug` installs Tend on the connected Pixel. `docs/build-notes.md` has the commands, the versions used and the decisions to review.
+
 ## Notes
 
 - The fonts are the Latin subsets (they include £ and common accents). If you need more languages, download the full families from Google Fonts.

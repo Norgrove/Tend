@@ -30,22 +30,24 @@ class HabitViewModel @Inject constructor(private val repo: TendRepository) : Vie
 
     fun load(anchorId: Long) {
         if (loaded) return
-        viewModelScope.launch {
-            val a = if (anchorId != 0L) repo.anchor(anchorId) else null
-            if (a != null) {
-                editing = a
-                cue = a.cue
-                cueTime = a.cueTime
-                days = a.days
-                action.setTextAndPlaceCursorAtEnd(a.action.ifBlank { a.name.replaceFirstChar(Char::lowercase) })
-                smallest.setTextAndPlaceCursorAtEnd(a.smallest)
-            } else {
-                cue = Cues.presets[1]
-                cueTime = Cues.presetTimes[cue]
-                days = emptySet()
-            }
-            loaded = true
+        viewModelScope.launch { show(if (anchorId != 0L) repo.anchor(anchorId) else null) }
+    }
+
+    /** Fills the form from an anchor, or with a fresh one. */
+    fun show(a: Anchor?) {
+        if (a != null) {
+            editing = a
+            cue = a.cue
+            cueTime = a.cueTime
+            days = a.days
+            action.setTextAndPlaceCursorAtEnd(a.action.ifBlank { a.name.replaceFirstChar(Char::lowercase) })
+            smallest.setTextAndPlaceCursorAtEnd(a.smallest)
+        } else {
+            cue = Cues.presets[1]
+            cueTime = Cues.presetTimes[cue]
+            days = emptySet()
         }
+        loaded = true
     }
 
     /** The cue chips: the presets, plus this anchor's own cue if it isn't one of them. */

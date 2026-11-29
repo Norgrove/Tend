@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,9 +54,9 @@ fun TendPage(
 
 /** A section heading: 14/600 in the main text colour, 32 above and 8 below. */
 @Composable
-fun SectionHeading(text: String, modifier: Modifier = Modifier, inset: Boolean = true) {
+fun SectionHeading(text: String, modifier: Modifier = Modifier, inset: Boolean = true, first: Boolean = false) {
     Column(modifier) {
-        Spacer(Modifier.height(TendSpacing.section))
+        if (!first) Spacer(Modifier.height(TendSpacing.section))
         Text(
             text = text,
             style = MaterialTheme.typography.titleSmall,
@@ -75,12 +77,25 @@ fun SerifTitle(
     style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.headlineLarge,
     color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
+    // Young Serif's own metrics are taller than its line height. A single line keeps the design's
+    // line box exactly, centred like CSS, so titles sit where the screens put them.
+    val lines = remember { IntArray(1) }
     Text(
         text = text,
         style = style,
         color = color,
+        onTextLayout = { lines[0] = it.lineCount },
         modifier = modifier
             .offset(x = (-1).dp)
+            .layout { measurable, constraints ->
+                val p = measurable.measure(constraints.copy(minHeight = 0))
+                val box = style.lineHeight.roundToPx()
+                if (lines[0] == 1 && style.lineHeight.isSp && p.height > box) {
+                    layout(p.width, box) { p.place(0, -(p.height - box) / 2) }
+                } else {
+                    layout(p.width, p.height) { p.place(0, 0) }
+                }
+            }
             .semantics { heading() },
     )
 }

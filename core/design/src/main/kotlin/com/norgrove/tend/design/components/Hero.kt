@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,15 +58,50 @@ fun HeroCard(
             Text(it, style = MaterialTheme.typography.bodyMedium.tabular(), color = colors.onPrimaryContainer)
         }
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            TendButton("Done", onDone, Modifier.weight(1f), icon = TendIcons.Check)
-            if (secondary != null) {
-                TendOutlinedButton(
-                    secondary,
-                    onSecondary,
-                    contentColor = colors.onPrimaryContainer,
-                    outline = colors.outline,
-                )
+        HeroButtons(
+            done = { m -> TendButton("Done", onDone, m, icon = TendIcons.Check) },
+            secondary = secondary?.let {
+                { m: Modifier ->
+                    TendOutlinedButton(it, onSecondary, m, contentColor = colors.onPrimaryContainer, outline = colors.outline)
+                }
+            },
+            secondaryLabel = secondary,
+        )
+    }
+}
+
+/**
+ * Done and the second button side by side, as in the designs. When large text means they
+ * won't fit without wrapping, they stack, full width, rather than squeeze.
+ */
+@Composable
+private fun HeroButtons(
+    done: @Composable (Modifier) -> Unit,
+    secondary: (@Composable (Modifier) -> Unit)?,
+    secondaryLabel: String?,
+) {
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stack = remember(secondaryLabel, maxWidth, style, density) {
+            if (secondaryLabel == null) return@remember false
+            with(density) {
+                val doneWidth = measurer.measure("Done", style).size.width.toDp() + 18.dp + 8.dp + 40.dp
+                val secondWidth = measurer.measure(secondaryLabel, style).size.width.toDp() + 40.dp
+                // Done keeps at least half the row, as in the designs.
+                maxOf(doneWidth, maxWidth / 2) + 8.dp + secondWidth > maxWidth
+            }
+        }
+        if (stack) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                done(Modifier.fillMaxWidth())
+                secondary?.invoke(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                done(Modifier.weight(1f))
+                secondary?.invoke(Modifier)
             }
         }
     }

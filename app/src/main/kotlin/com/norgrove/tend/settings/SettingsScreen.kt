@@ -76,86 +76,28 @@ fun SettingsScreen(
         uri?.let(vm::import)
     }
 
-    PushedScreen(title = "Settings", onBack = onBack) {
-        val s = ui ?: return@PushedScreen
-
-        SectionHeading("Your week", Modifier, inset = false)
-        GroupedList {
-            GroupedRow("Office and home days", detail = weekSummary(s.week.map { it.weekday to it.type }), onClick = onEditWeek)
-            GroupedDivider()
-            GroupedRow("Up on home days", detail = rampLine(s.ramp.homeTarget, s.ramp.goal))
-        }
-
-        SectionHeading("Anchors", inset = false)
-        GroupedList {
-            s.anchors.forEachIndexed { i, a ->
-                if (i > 0) GroupedDivider()
-                GroupedRow(a.name, detail = anchorLine(a), onClick = { onEditAnchor(a.id) })
-            }
-            if (s.anchors.isNotEmpty()) GroupedDivider()
-            GroupedRow("New habit", onClick = { onEditAnchor(0L) })
-        }
-
-        SectionHeading("Sleep", inset = false)
-        GroupedList {
-            when (sleep) {
-                SleepAccess.GRANTED -> GroupedRow("Health Connect", detail = "Reading wake times from your watch")
-                SleepAccess.NOT_GRANTED -> GroupedRow(
-                    "Health Connect",
-                    detail = "Not connected yet",
-                    onClick = { sleepPermission.launch(SleepReader.PERMISSIONS) },
-                )
-                SleepAccess.NEEDS_UPDATE -> GroupedRow("Health Connect", detail = "Needs an update from the Play Store")
-                SleepAccess.UNAVAILABLE -> GroupedRow("Health Connect", detail = "Not on this phone")
-            }
-        }
-
-        SectionHeading("Notifications", inset = false)
-        GroupedList {
-            GroupedRow(
-                "Nudges",
-                detail = "Silent, at the cue time. Never 22:30 to 7:00.",
-                trailing = {
-                    Switch(
-                        checked = s.nudgesOn,
-                        onCheckedChange = {
-                            if (it) haptics.toggleOn() else haptics.toggleOff()
-                            vm.setNudges(it)
-                        },
-                        colors = SwitchDefaults.colors(),
-                        modifier = Modifier.semantics { contentDescription = "Nudges" },
-                    )
-                },
+    val current = ui ?: return
+    SettingsContent(
+        ui = current,
+        sleep = sleep,
+        notificationsAllowed = notificationsAllowed,
+        onBack = onBack,
+        onEditWeek = onEditWeek,
+        onEditAnchor = onEditAnchor,
+        onConnectSleep = { sleepPermission.launch(SleepReader.PERMISSIONS) },
+        onNudges = {
+            if (it) haptics.toggleOn() else haptics.toggleOff()
+            vm.setNudges(it)
+        },
+        onAllowNotifications = { notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS) },
+        onNotificationSettings = {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
             )
-            if (s.nudgesOn && !notificationsAllowed) {
-                GroupedDivider()
-                GroupedRow("Allow notifications", detail = "So nudges can reach you", onClick = {
-                    notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                })
-            }
-            GroupedDivider()
-            GroupedRow("Notification settings", onClick = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                )
-            })
-        }
-
-        SectionHeading("Export", inset = false)
-        GroupedList {
-            GroupedRow("Export everything", detail = "One file you can keep", onClick = { exporter.launch("tend-${LocalDate.now()}.json") })
-            GroupedDivider()
-            GroupedRow("Import from a file", onClick = { confirmImport = true })
-        }
-
-        SectionHeading("About", inset = false)
-        GroupedList {
-            GroupedRow("Tend", detail = "Version ${BuildConfig.VERSION_NAME}. Everything stays on this phone.")
-            GroupedDivider()
-            GroupedRow("Fonts", detail = "Young Serif and Figtree, under the SIL Open Font License")
-        }
-        Spacer(Modifier.height(32.dp))
-    }
+        },
+        onExport = { exporter.launch("tend-${LocalDate.now()}.json") },
+        onImport = { confirmImport = true },
+    )
 
     if (confirmImport) {
         AlertDialog(
@@ -179,6 +121,89 @@ fun SettingsScreen(
     }
 }
 
+
+@Composable
+fun SettingsContent(
+    ui: SettingsUi,
+    sleep: SleepAccess,
+    notificationsAllowed: Boolean,
+    onBack: () -> Unit,
+    onEditWeek: () -> Unit,
+    onEditAnchor: (Long) -> Unit,
+    onConnectSleep: () -> Unit,
+    onNudges: (Boolean) -> Unit,
+    onAllowNotifications: () -> Unit,
+    onNotificationSettings: () -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+) {
+    val s = ui
+    PushedScreen(title = "Settings", onBack = onBack) {
+        SectionHeading("Your week", inset = false, first = true)
+        GroupedList {
+            GroupedRow("Office and home days", detail = weekSummary(s.week.map { it.weekday to it.type }), onClick = onEditWeek)
+            GroupedDivider()
+            GroupedRow("Up on home days", detail = rampLine(s.ramp.homeTarget, s.ramp.goal))
+        }
+
+        SectionHeading("Anchors", inset = false)
+        GroupedList {
+            s.anchors.forEachIndexed { i, a ->
+                if (i > 0) GroupedDivider()
+                GroupedRow(a.name, detail = anchorLine(a), onClick = { onEditAnchor(a.id) })
+            }
+            if (s.anchors.isNotEmpty()) GroupedDivider()
+            GroupedRow("New habit", onClick = { onEditAnchor(0L) })
+        }
+
+        SectionHeading("Sleep", inset = false)
+        GroupedList {
+            when (sleep) {
+                SleepAccess.GRANTED -> GroupedRow("Health Connect", detail = "Reading wake times from your watch")
+                SleepAccess.NOT_GRANTED -> GroupedRow("Health Connect", detail = "Not connected yet", onClick = onConnectSleep)
+                SleepAccess.NEEDS_UPDATE -> GroupedRow("Health Connect", detail = "Needs an update from the Play Store")
+                SleepAccess.UNAVAILABLE -> GroupedRow("Health Connect", detail = "Not on this phone")
+            }
+        }
+
+        SectionHeading("Notifications", inset = false)
+        GroupedList {
+            GroupedRow(
+                "Nudges",
+                detail = "Silent, at the cue time. Never 22:30 to 7:00.",
+                trailing = {
+                    Switch(
+                        checked = s.nudgesOn,
+                        onCheckedChange = onNudges,
+                        colors = SwitchDefaults.colors(),
+                        modifier = Modifier.semantics { contentDescription = "Nudges" },
+                    )
+                },
+            )
+            if (s.nudgesOn && !notificationsAllowed) {
+                GroupedDivider()
+                GroupedRow("Allow notifications", detail = "So nudges can reach you", onClick = onAllowNotifications)
+            }
+            GroupedDivider()
+            GroupedRow("Notification settings", onClick = onNotificationSettings)
+        }
+
+        SectionHeading("Export", inset = false)
+        GroupedList {
+            GroupedRow("Export everything", detail = "One file you can keep", onClick = onExport)
+            GroupedDivider()
+            GroupedRow("Import from a file", onClick = onImport)
+        }
+
+        SectionHeading("About", inset = false)
+        GroupedList {
+            GroupedRow("Tend", detail = "Version ${BuildConfig.VERSION_NAME}. Everything stays on this phone.")
+            GroupedDivider()
+            GroupedRow("Fonts", detail = "Young Serif and Figtree, under the SIL Open Font License")
+        }
+        Spacer(Modifier.height(32.dp))
+    }
+}
 
 fun weekSummary(days: List<Pair<Int, DayType>>): String {
     val office = days.filter { it.second == DayType.OFFICE }.map { DayOfWeek.of(it.first) }.toSet()

@@ -157,10 +157,14 @@ abstract class GenerateTendTokensTask : DefaultTask() {
             append(header)
             append("package $pkg\n\n")
             append("import androidx.compose.material3.Typography\n")
+            append("import androidx.compose.ui.text.PlatformTextStyle\n")
             append("import androidx.compose.ui.text.TextStyle\n")
             append("import androidx.compose.ui.text.font.FontFamily\n")
             append("import androidx.compose.ui.text.font.FontWeight\n")
+            append("import androidx.compose.ui.text.style.LineHeightStyle\n")
             append("import androidx.compose.ui.unit.sp\n\n")
+            append("/** Half the leading above and half below, as on the web, so text sits where the designs put it. */\n")
+            append("private val centred = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None, LineHeightStyle.Mode.Fixed)\n\n")
             append("/** The M3 type scale from tokens.json, set in Tend's two families. */\n")
             append("fun tendTypography(display: FontFamily, sans: FontFamily): Typography = Typography(\n")
             styles.forEach { (family, s) ->
@@ -171,6 +175,8 @@ abstract class GenerateTendTokensTask : DefaultTask() {
                 append("        fontSize = ${px(s["fontSize"])}.sp,\n")
                 append("        lineHeight = ${px(s["lineHeight"])}.sp,\n")
                 append("        letterSpacing = ${px(s["letterSpacing"])}.sp,\n")
+                append("        lineHeightStyle = centred,\n")
+                append("        platformStyle = PlatformTextStyle(includeFontPadding = false),\n")
                 append("    ),\n")
             }
             append(")\n")

@@ -57,16 +57,44 @@ fun SetupScreen(onEditAnchor: (Long) -> Unit, onFinished: () -> Unit, vm: SetupV
 
     BackHandler(enabled = step > 0) { vm.back() }
 
-    val next = { haptics.segmentTick(); vm.next() }
-    val (label, action) = when (step) {
-        0 -> "Start" to next
-        1, 2 -> "Next" to next
-        3 -> if (sleep == SleepAccess.GRANTED || sleep == SleepAccess.UNAVAILABLE) "Next" to next
-        else "Allow sleep access" to { sleepPermission.launch(SleepReader.PERMISSIONS) }
-        else -> "Open Today" to {
+    SetupContent(
+        step = step,
+        week = week,
+        anchors = anchors,
+        sleep = sleep,
+        name = name,
+        onNext = { haptics.segmentTick(); vm.next() },
+        onBack = { haptics.segmentTick(); vm.back() },
+        onAllowSleep = { sleepPermission.launch(SleepReader.PERMISSIONS) },
+        onFinish = {
             haptics.confirm()
             notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
+        },
+        onSaveDay = vm::saveDay,
+        onEditAnchor = onEditAnchor,
+    )
+}
+
+@Composable
+fun SetupContent(
+    step: Int,
+    week: List<DayPattern>,
+    anchors: List<Anchor>,
+    sleep: SleepAccess,
+    name: String,
+    onNext: () -> Unit,
+    onBack: () -> Unit,
+    onAllowSleep: () -> Unit,
+    onFinish: () -> Unit,
+    onSaveDay: (DayPattern) -> Unit,
+    onEditAnchor: (Long) -> Unit,
+) {
+    val (label, action) = when (step) {
+        0 -> "Start" to onNext
+        1, 2 -> "Next" to onNext
+        3 -> if (sleep == SleepAccess.GRANTED || sleep == SleepAccess.UNAVAILABLE) "Next" to onNext
+        else "Allow sleep access" to onAllowSleep
+        else -> "Open Today" to onFinish
     }
 
     FlowFrame(
@@ -74,14 +102,14 @@ fun SetupScreen(onEditAnchor: (Long) -> Unit, onFinished: () -> Unit, vm: SetupV
         steps = SetupViewModel.STEPS,
         buttonLabel = label,
         onButton = action,
-        onBack = if (step > 0) ({ haptics.segmentTick(); vm.back() }) else null,
+        onBack = if (step > 0) onBack else null,
     ) {
         StepContent(step) { s ->
             when (s) {
                 0 -> Hello(name)
-                1 -> YourWeek(week, vm::saveDay)
+                1 -> YourWeek(week, onSaveDay)
                 2 -> YourAnchors(anchors, onEditAnchor)
-                3 -> YourSleep(sleep, onNotNow = next)
+                3 -> YourSleep(sleep, onNotNow = onNext)
                 else -> YoureSet()
             }
         }

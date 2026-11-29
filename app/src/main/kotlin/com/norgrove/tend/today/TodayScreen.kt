@@ -266,13 +266,19 @@ private fun LazyListScope.rows(rows: List<RowUi>, actions: TodayActions, stagger
 
 @Composable
 private fun Header(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Column(Modifier.weight(1f)) {
+    // The gear's 48dp target reaches 12dp into the margin, so the greeting keeps the full width less 36.
+    Box(modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(end = 36.dp)) {
             Overline(ui.dateLine)
             Spacer(Modifier.height(4.dp))
             Greeting(ui)
         }
-        TendIconButton(TendIcons.Settings, "Settings", actions::openSettings, Modifier.offset(x = 12.dp, y = (-12).dp))
+        TendIconButton(
+            TendIcons.Settings,
+            "Settings",
+            actions::openSettings,
+            Modifier.align(Alignment.TopEnd).offset(x = 12.dp, y = (-12).dp),
+        )
     }
 }
 

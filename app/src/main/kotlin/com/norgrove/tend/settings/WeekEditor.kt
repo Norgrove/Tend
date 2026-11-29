@@ -41,7 +41,7 @@ fun WeekPatternEditor(days: List<DayPattern>, onChange: (DayPattern) -> Unit, mo
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(TendSpacing.group)) {
-                    DayType.entries.forEach { type ->
+                    listOf(DayType.HOME, DayType.OFFICE, DayType.WEEKEND).forEach { type ->
                         TendChip(type.label(), selected = d.type == type, height = 32.dp, onClick = {
                             if (d.type != type) {
                                 haptics.toggleOn()

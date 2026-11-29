@@ -1,0 +1,100 @@
+# Phase 1 build notes
+
+What was built, what to look at, and what still needs the Pixel. Written 29 November 2026.
+
+## Project
+
+| Module | What's in it |
+| --- | --- |
+| `:core:rules` | Pure Kotlin: schedule, next up, wake ramp, comeback, week strip, nudges, and every line of copy (`Copy.kt`). 52 unit tests. |
+| `:core:design` | `TendTheme`, the generated tokens, bundled fonts, grain, springs, haptics, icons and the core components. |
+| `:core:data` | Room (`DayPattern`, `WakeRamp`, `Anchor`, `Activity`, `Profile`), the repository, Health Connect sleep reading, seed data, export and import. |
+| `:app` | Navigation 3, Today, the options sheet, New habit, first-run setup, Settings, workers, notifications. Roborazzi screenshots in `app/screenshots/`. |
+| `:baselineprofile` | The Baseline Profile generator and the startup and Today-scroll Macrobenchmarks. |
+
+`:widget` isn't created yet: it arrives with the widgets in phase 2.
+
+### Commands
+
+- `./gradlew :core:rules:test` runs the rules tests
+- `./gradlew :app:testDebugUnitTest` runs the Today, view-model and screenshot tests
+- `./gradlew :app:recordRoborazziDebug` / `verifyRoborazziDebug` record or check the screenshots
+- `./gradlew generateTendTokens` regenerates the tokens. It also runs on every build, so the code can't drift from `tokens.json`
+- `./gradlew :app:installDebug` installs on the Pixel
+- `./gradlew :app:generateBaselineProfile` generates the profile on the connected Pixel
+
+## Versions
+
+Checked on 29 November 2026. Where a newer stable release than the build plan's existed, I used it.
+
+| Part | Plan | Used |
+| --- | --- | --- |
+| Kotlin | 2.2+ | 2.4.21 |
+| Android Gradle Plugin | — | 9.5.3 (built-in Kotlin) |
+| Gradle | — | 9.9.3 |
+| Compose BOM | 2026.11.01 | 2026.11.01 |
+| Material 3 | 1.5.0 | 1.5.0 |
+| Navigation 3 | 1.2.0 | 1.2.2 |
+| Room | — | 2.8.5 |
+| Hilt | — | 2.60.1 |
+| WorkManager | — | 2.12.0 |
+| Health Connect | — | 1.1.0 |
+| Roborazzi / Robolectric | — | 1.79.0 / 4.18.1 |
+
+`compileSdk` is 37.1 and `targetSdk` is 37, with `minSdk` at 34. The build reads Maven Central through Google's mirror first, because the plain Maven Central host was unreliable from the build machine.
+
+## Decisions to review
+
+These follow the brief, but the brief left room, so please check them.
+
+1. **Bedtime anchors come last.** Today orders by cue time. "Get into bed" has no clock time, so it sorts after 22:30, which puts Wind down before Read. That matches `TodayDark.png`. `Main.png` shows Read first.
+2. **A good morning is up by the target plus 15 minutes, or earlier.** Waking earlier always counts, which is why "6:52 · lovely" works on an 8:00 day. Weekends allow an hour.
+3. **The ramp only counts mornings since its last step.** After moving to 7:30, it needs five fresh home weekdays (about two weeks with three home days a week) before it can move again. With fewer than five days of data it holds: no guessing.
+4. **The ramp is checked on Sunday from 20:00.** If the phone missed it, the next open catches up.
+5. **Wind down never nudges.** Its 22:30 cue falls inside quiet hours (22:30–7:00), so by the rules it stays silent. Read has no clock time, so it doesn't nudge either. Only Gym and Pack nudge today.
+6. **Pack for tomorrow is set to 19:30**, the typical time for "after dinner". The brief didn't give one. Lock-the-bike defaults to 8:30.
+7. **The hero's second button.** Timed smallest versions get "10 min version". Tapping it cross-fades the cue to "Ten minutes. Still counts." and the next Done logs it as the smallest version. The other anchors get "Swap day", which opens the options sheet. `TodayDark.png` shows "Later" for Wind down, which the brief doesn't describe.
+8. **Swap chips** are Tonight (when it isn't already an evening anchor), the next day it isn't scheduled, and Sunday. A swapped or rested row shows in the done style with a calendar or moon icon instead of a ring. Tapping it brings the anchor back.
+9. **Rest days and swaps are part of the plan.** They don't fill a day, don't empty it, and don't count towards a comeback.
+10. **Wake asides rotate by date**: "lovely", "right on plan", "a good start", "nice and easy". The last two are new and need your OK.
+11. **Health Connect wake time** is the latest sleep session ending between 4:00 and 11:00. It's read when the app opens and hourly in the background, once you've granted background reading. After 11:00 a session counts as a nap.
+12. **"Set your watch to 7:30"** shows for the week after a step until it's ticked. Its second line is "Four good mornings out of five", which explains the decision.
+13. **The selected nav icon fills**, as the build plan says. The renders show the outline version.
+14. **The capture button is hidden** until phase 2. A button that does nothing felt worse than a gap.
+15. **New habits are named after the action** ("Go to the gym"), because the New habit screen has no name field. Existing anchors keep their names.
+16. **Notification permission** is asked when you tap "Open Today" at the end of setup.
+
+## Design gaps, built calmly (please review)
+
+- **First-run setup:** Hello → your week (Home, Office or Weekend chips per day) → your anchors (the seed list, each opens New habit) → sleep (one line, then the Health Connect dialog, or "Not now") → "You're set." with the flower blooming. It uses the flow frame. There's no close button, because there's nothing to close back to on first run. Screenshots: `app/screenshots/FirstRun-*`.
+- **Settings:** grouped lists for Your week, Anchors, Sleep, Notifications, Export and About. Export writes one JSON file; import replaces everything after a confirmation. Screenshots: `app/screenshots/Settings-*`.
+- **Week and Projects:** the tab title on Today's baseline, plus "Coming soon: your weekly review" and "Coming soon: your bigger goals".
+- **All done for today:** the hero becomes a quiet card with "Rest is part of the plan." and no button. Screenshots: `app/screenshots/AllDone-*`.
+- **Editing an anchor:** the New habit screen, titled with the anchor's name and with "Save" as its button. Pausing an anchor and deleting one aren't in phase 1. Rugby's pause comes from the seed.
+
+## Matching the renders
+
+`app/screenshots/` has every screen in light, dark and 200% text, at the renders' 390×844 size. Main, the evening and the comeback match their renders to within a pixel or two at element edges. The differences that remain are deliberate or data-driven:
+
+- **Row order and comeback content** follow the rules, not the renders' sample data. For example, the comeback render shows Monday and Tuesday filled, but by the rule a comeback needs two empty days, so the screenshot fixture leaves Tuesday and Wednesday empty.
+- **Chips are 48dp apart** rather than 44, so every chip keeps a full touch target.
+- **At 200% text** the hero's buttons stack, and the greeting drops "Good" when it would wrap, as the brief asks.
+- **Young Serif line height:** in the test renderer, Compose won't shrink a line below the font's natural height, so single-line serif titles clamp themselves to the design's line box. On a device where Compose honours the line height, that clamp does nothing.
+
+## Still needs the Pixel
+
+These can't be checked from the build machine. They're the remaining items on the phase 1 "done when" list.
+
+- Install and first-run setup on the phone, including the Health Connect dialog and its background-reading permission
+- A wake time appearing after a night with the watch
+- Nudges arriving at cue time, silently, and nothing buzzing on the watch overnight
+- The feel of the springs and haptics, at full speed and with animations removed
+- TalkBack: every row reads as one item with its state and action, plus a custom "Options" action for long press
+- Predictive back on pushed screens. It shrinks towards 90% and fades, but the corner rounding to 28 isn't done yet
+- Generating the Baseline Profile (`./gradlew :app:generateBaselineProfile`) and running the Macrobenchmarks
+
+## Tests
+
+- `:core:rules`: 52 tests covering the wake ramp (good week steps once, mixed week holds, never past 6:30, office days fixed, no guessing), next up, comeback, week strip, nudges and quiet hours, and copy (including a check for banned words).
+- `:core:data`: export and import round-trip through a fresh database; the latest wake time wins.
+- `:app`: the Today builder against the renders' states, seven fast taps on one row (all logged in order, the screen settles right), and 24 screenshot checks.

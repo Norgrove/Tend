@@ -135,16 +135,16 @@ class ScreenshotTest(private val mode: Mode) {
         }
     }
 
-    @Test fun newHabit() = shootAll("Setup") {
+    @Test fun newHabit() {
         // A new habit, filled in as in the render.
-        val fresh = HabitViewModel(repo()).apply {
+        val vm = HabitViewModel(repo()).apply {
             show(null)
             pickPreset("finish lunch")
             action.edit { replace(0, length, "go to the gym") }
             smallest.edit { replace(0, length, "10 minutes") }
             days = Seed.anchors(TodayFixtures.thursday).first().days
         }
-        HabitContent(fresh, onBack = {}, onSave = {})
+        shootAll("Setup") { HabitContent(vm, onBack = {}, onSave = {}) }
     }
 
     @Test fun firstRunSetup() {

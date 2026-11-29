@@ -35,6 +35,9 @@ class TodayViewModel @Inject constructor(
 ) : ViewModel() {
     private val smallestChosen = MutableStateFlow<Set<Long>>(emptySet())
     private val optimistic = MutableStateFlow<Map<Long, Boolean>>(emptyMap())
+
+    /** Writes still on their way, per anchor. A tap stays optimistic until all of its writes land. */
+    private val inFlight = MutableStateFlow<Map<Long, Int>>(emptyMap())
     private val writes = Mutex()
     private val effects = Channel<TodayEffect>(Channel.BUFFERED)
     val effectFlow = effects.receiveAsFlow()
@@ -50,10 +53,10 @@ class TodayViewModel @Inject constructor(
         }
     }
 
-    val state: StateFlow<TodayUi?> = combine(repo.snapshot(), minutes, smallestChosen, optimistic) { snap, now, chosen, pending ->
+    val state: StateFlow<TodayUi?> = combine(repo.snapshot(), minutes, smallestChosen, optimistic, inFlight) { snap, now, chosen, pending, writing ->
         latestSnapshot = snap
-        // Drop optimistic taps once the database agrees with them.
-        val stillPending = pending.filter { (id, done) -> isDone(snap, id, now) != done }
+        // Drop optimistic taps once every write has landed and the database agrees.
+        val stillPending = pending.filter { (id, done) -> (writing[id] ?: 0) > 0 || isDone(snap, id, now) != done }
         if (stillPending.size != pending.size) optimistic.value = stillPending
         TodayBuilder.build(snap, now, repo.zone, chosen, stillPending)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -103,9 +106,14 @@ class TodayViewModel @Inject constructor(
                 }
             }
         }
+        inFlight.update { it + (anchorId to (it[anchorId] ?: 0) + 1) }
         viewModelScope.launch {
-            writes.withLock {
-                if (done) repo.done(anchorId, today(), smallest) else repo.undone(anchorId, today())
+            try {
+                writes.withLock {
+                    if (done) repo.done(anchorId, today(), smallest) else repo.undone(anchorId, today())
+                }
+            } finally {
+                inFlight.update { m -> (m[anchorId] ?: 1).minus(1).let { if (it <= 0) m - anchorId else m + (anchorId to it) } }
             }
         }
     }

@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.roborazzi)
-    // alias(libs.plugins.baselineprofile)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -77,7 +77,7 @@ dependencies {
     implementation(libs.hilt.lifecycle.viewmodel.compose)
     implementation(libs.work.runtime)
     implementation(libs.androidx.profileinstaller)
-    // baselineProfile(project(":baselineprofile"))
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

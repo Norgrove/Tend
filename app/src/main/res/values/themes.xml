@@ -1,0 +1,11 @@
+<resources>
+    <!-- Compose draws everything; this only sets the window before the first frame. -->
+    <style name="Theme.Tend" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/tend_surface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/tend_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/tend_icon_bg</item>
+    </style>
+</resources>

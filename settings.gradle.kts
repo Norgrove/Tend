@@ -21,7 +21,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Tend"
 
-//include(":app")
+include(":app")
 include(":core:rules")
 include(":core:design")
 include(":core:data")

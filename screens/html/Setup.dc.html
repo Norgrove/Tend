@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tend · New habit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap">
+<style>
+body{margin:0}
+.grain{background-image:url(/_blob/a4a4adaaf8add6f5069e6f59c4b387d4);background-size:240px 240px}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #67716b;outline-offset:2px}
+</style>
+</helmet>
+<div class="grain" style="width:390px;height:844px;box-sizing:border-box;background-color:#f3f6ee;color:#0f1713;font-family:Figtree,Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="padding:8px 16px 0">
+    <div style="margin:0 -12px">
+      <button aria-label="Back" style="width:48px;height:48px;border:0;border-radius:24px;background:transparent;color:#0f1713;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+    </div>
+    <h1 style="margin:8px 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">New habit</h1>
+  </div>
+
+  <div style="flex:1;min-height:0;padding:24px 16px 0;display:flex;flex-direction:column;gap:16px">
+    <section aria-live="polite" style="background-color:#d8e3cc;color:#203026;border-radius:28px;padding:16px;margin-bottom:8px">
+      <p style="margin:0 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-size:24px;line-height:32px">When {{ cueText }}, I'll {{ actionText }}.</p>
+      <p style="margin:4px 0 0;font-size:14px;line-height:20px">{{ minText }}</p>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <p style="margin:0;font-size:16px;line-height:24px;font-weight:600;letter-spacing:.15px">When</p>
+      <div role="group" aria-label="Cue" style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{ cues }}" as="c" hint-placeholder-count="5">
+          <button onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}" style="height:36px;padding:0 14px;border:0;border-radius:8px;background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.ring }};font-size:14px;font-weight:500">{{ c.label }}</button>
+        </sc-for>
+      </div>
+      </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label for="action" style="font-size:16px;line-height:24px;font-weight:600;letter-spacing:.15px">I'll</label>
+      <input id="action" value="go to the gym" style="height:56px;box-sizing:border-box;border:0;border-radius:12px;background:#ffffff;box-shadow:inset 0 0 0 1px #67716b;padding:0 16px;font-size:16px;color:#0f1713">
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label for="min" style="font-size:16px;line-height:24px;font-weight:600;letter-spacing:.15px">Smallest version</label>
+      <input id="min" value="10 minutes" style="height:56px;box-sizing:border-box;border:0;border-radius:12px;background:#ffffff;box-shadow:inset 0 0 0 1px #67716b;padding:0 16px;font-size:16px;color:#0f1713">
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <p style="margin:0;font-size:16px;line-height:24px;font-weight:600;letter-spacing:.15px">Days</p>
+      <div role="group" aria-label="Days" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">
+        <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+          <button onClick="{{ d.toggle }}" aria-pressed="{{ d.pressed }}" aria-label="{{ d.full }}" style="height:44px;border:0;border-radius:22px;background:{{ d.bg }};color:{{ d.fg }};box-shadow:{{ d.ring }};font-size:14px;font-weight:500">{{ d.l }}</button>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:16px 16px 24px">
+    <button style="width:100%;height:56px;border:0;border-radius:28px;background:#43614d;color:#fff;font-size:16px;font-weight:500">Add to my week</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cue: 1, days: [true, false, false, true, true, false, false] }; }
+  renderVals() {
+    const s = this.state;
+    const cueList = [['After breakfast', 'I finish breakfast'], ['After lunch', 'I finish lunch'], ['After locking the bike', 'I lock the bike'], ['When I get into bed', 'I get into bed'], ['Pick a time', 'it hits 12:30']];
+    const cues = cueList.map(([label], i) => {
+      const on = s.cue === i;
+      return { label, pressed: on ? 'true' : 'false', pick: () => this.setState({ cue: i }),
+        bg: on ? '#d9ddd3' : 'transparent', fg: on ? '#282f2a' : '#0f1713', ring: on ? 'none' : 'inset 0 0 0 1px #67716b' };
+    });
+    const names = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const days = names.map((full, i) => ({ full, l: full[0], pressed: s.days[i] ? 'true' : 'false',
+      bg: s.days[i] ? '#43614d' : 'transparent', fg: s.days[i] ? '#ffffff' : '#0f1713', ring: s.days[i] ? 'none' : 'inset 0 0 0 1px #67716b',
+      toggle: () => { const n = s.days.slice(); n[i] = !n[i]; this.setState({ days: n }); } }));
+    const picked = names.filter((_, i) => s.days[i]);
+    const dayText = picked.length === 0 ? 'Pick at least one day' : picked.length === 7 ? 'Every day' : picked.join(', ').replace(/, ([^,]*)$/, ' and $1');
+    return { cues, days, cueText: cueList[s.cue][1], actionText: 'go to the gym', minText: dayText };
+  }
+}
+</script>
+</body>
+</html>

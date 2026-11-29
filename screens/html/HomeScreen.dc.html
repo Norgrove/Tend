@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tend · Home screen widgets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap">
+<style>
+body{margin:0}
+.grain{background-image:url(/_blob/a4a4adaaf8add6f5069e6f59c4b387d4);background-size:240px 240px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #f3f6ee;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background-color:#4f5d4a;color:#0f1713;font-family:Figtree,Roboto,sans-serif;display:flex;flex-direction:column;gap:16px;padding:56px 16px 24px;overflow:hidden">
+
+  <p style="margin:0 4px 8px;font-family:Roboto,'Google Sans',system-ui,sans-serif;font-weight:400;font-size:44px;line-height:52px;color:#f3f6ee">12:04</p>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <section class="grain" aria-label="Tend, next up" style="height:176px;box-sizing:border-box;border-radius:28px;background-color:#d8e3cc;color:#203026;padding:16px;display:flex;flex-direction:column">
+      <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px">Next up · 12:30</p>
+      <p style="margin:4px 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-size:32px;line-height:40px">Gym</p>
+      <p style="margin:0;font-size:14px;line-height:20px">10 minutes counts</p>
+      <button style="margin-top:auto;height:44px;border:0;border-radius:22px;background:#43614d;color:#fff;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done</button>
+    </section>
+
+    <section aria-label="Tend, capture a thought" style="height:176px;position:relative">
+      <div aria-hidden="true" style="position:absolute;left:14px;right:14px;top:16px;bottom:-2px;border-radius:16px;background:#e4ebdb"></div>
+      <div aria-hidden="true" style="position:absolute;left:7px;right:7px;top:8px;bottom:6px;border-radius:16px;background:#ecf1e5"></div>
+      <button class="grain" style="position:absolute;left:0;right:0;top:0;bottom:14px;border:0;border-radius:16px;background-color:#ffffff;color:#525c55;padding:16px;text-align:left;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.2)">
+        <span style="font-size:16px;line-height:24px;letter-spacing:.5px;color:#525c55">New thought</span>
+        <span style="margin-top:auto;align-self:flex-end;width:40px;height:40px;border-radius:20px;background:#d9ddd3;color:#282f2a;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
+      </button>
+    </section>
+  </div>
+
+  <section class="grain" aria-label="This week: 3 days on track, 1 comeback, today in progress" style="border-radius:28px;background-color:#ffffff;padding:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:#525c55">This week</p>
+      <img src="/_blob/61b65c89c3d77e7c3860a2099a1834ab" alt="" style="width:20px;height:20px">
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px;color:#525c55">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:34px;height:34px;border-radius:17px;display:grid;place-items:center;background:#43614d;color:#fff"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span style="font-size:12px;line-height:16px;font-weight:500">M</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:34px;height:34px;border-radius:17px;display:grid;place-items:center;background:#43614d;color:#fff"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span style="font-size:12px;line-height:16px;font-weight:500">T</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:34px;height:34px;border-radius:17px;display:grid;place-items:center;background:#43614d;color:#fff"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span style="font-size:12px;line-height:16px;font-weight:500">W</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:34px;height:34px;border-radius:17px;display:grid;place-items:center;background:#90582e;color:#fff"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19s-6.5-4-6.5-9A3.6 3.6 0 0 1 12 7.8 3.6 3.6 0 0 1 18.5 10c0 5-6.5 9-6.5 9z"/></svg></span><span style="font-size:12px;line-height:16px;font-weight:500">T</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:34px;height:34px;border-radius:17px;background:#d9ddd3;box-shadow:inset 0 0 0 2px #43614d"></span><span style="font-size:12px;line-height:16px;font-weight:600;color:#0f1713">F</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:34px;height:34px;border-radius:17px;background:#d9ddd3"></span><span style="font-size:12px;line-height:16px;font-weight:500">S</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:34px;height:34px;border-radius:17px;background:#d9ddd3"></span><span style="font-size:12px;line-height:16px;font-weight:500">S</span></div>
+    </div>
+    <p style="margin:12px 0 0;font-size:14px;line-height:20px;color:#525c55">Sennight Sunday</p>
+  </section>
+
+  <div style="margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;justify-items:center">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="width:56px;height:56px;border-radius:28px;overflow:hidden;position:relative;display:block"><img src="/_blob/9948c3abb19a8a101bf7ff4f561b893a" alt="" style="position:absolute;left:-14px;top:-14px;width:84px;height:84px;background:#43614d"></span><span style="font-size:12px;line-height:16px;color:#f3f6ee">Tend</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="width:56px;height:56px;border-radius:28px;background:#e4ebdb"></span><span style="font-size:12px;line-height:16px;color:#f3f6ee">Phone</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="width:56px;height:56px;border-radius:28px;background:#e4ebdb"></span><span style="font-size:12px;line-height:16px;color:#f3f6ee">Messages</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="width:56px;height:56px;border-radius:28px;background:#e4ebdb"></span><span style="font-size:12px;line-height:16px;color:#f3f6ee">Camera</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

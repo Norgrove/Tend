@@ -1,0 +1,150 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-28T15:33:59Z"
+  },
+  "title": "Tend",
+  "namespace": "Tend",
+  "libraries": [],
+  "sections": {},
+  "groups": [
+    "Logos",
+    "App icon"
+  ],
+  "assetGroups": {
+    "Logos": {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "tend-lockup-horizontal-light.svg",
+        "tend-lockup-horizontal-dark.svg",
+        "tend-lockup-stacked-light.svg",
+        "tend-lockup-stacked-dark.svg",
+        "tend-mark-light.svg",
+        "tend-mark-dark.svg",
+        "tend-mark-mono-ink.svg",
+        "tend-mark-mono-white.svg",
+        "tend-wordmark-light.svg",
+        "tend-wordmark-dark.svg"
+      ],
+      "files": {
+        "tend-lockup-horizontal-light.svg": {
+          "name": "tend-lockup-horizontal-light.svg",
+          "blob": "845ec6a6859fba04eaa6299d0355cd81",
+          "size": 11865,
+          "type": "image/svg+xml"
+        },
+        "tend-lockup-horizontal-dark.svg": {
+          "name": "tend-lockup-horizontal-dark.svg",
+          "blob": "b02ed2820528c7bf690d2b7c341b2e5b",
+          "size": 11865,
+          "type": "image/svg+xml"
+        },
+        "tend-lockup-stacked-light.svg": {
+          "name": "tend-lockup-stacked-light.svg",
+          "blob": "c36b941fa1cac1c58a038e601e07779b",
+          "size": 11863,
+          "type": "image/svg+xml"
+        },
+        "tend-lockup-stacked-dark.svg": {
+          "name": "tend-lockup-stacked-dark.svg",
+          "blob": "dedb8e877855faab873bd83bc46ad761",
+          "size": 11863,
+          "type": "image/svg+xml"
+        },
+        "tend-mark-light.svg": {
+          "name": "tend-mark-light.svg",
+          "blob": "e5ce0566805e1a23643ef0fc15114839",
+          "size": 8818,
+          "type": "image/svg+xml"
+        },
+        "tend-mark-dark.svg": {
+          "name": "tend-mark-dark.svg",
+          "blob": "e4dcab46cdd7a5f55bca74374e63d519",
+          "size": 8818,
+          "type": "image/svg+xml"
+        },
+        "tend-mark-mono-ink.svg": {
+          "name": "tend-mark-mono-ink.svg",
+          "blob": "bef817577e9873f94c69ac35ee81a01e",
+          "size": 8818,
+          "type": "image/svg+xml"
+        },
+        "tend-mark-mono-white.svg": {
+          "name": "tend-mark-mono-white.svg",
+          "blob": "6839122a99cfeaa5d929213dc410dad4",
+          "size": 8818,
+          "type": "image/svg+xml"
+        },
+        "tend-wordmark-light.svg": {
+          "name": "tend-wordmark-light.svg",
+          "blob": "43cfa3139507bc8462922b54d00b2389",
+          "size": 3140,
+          "type": "image/svg+xml"
+        },
+        "tend-wordmark-dark.svg": {
+          "name": "tend-wordmark-dark.svg",
+          "blob": "10628f3157e7bdaea39804451618996b",
+          "size": 3140,
+          "type": "image/svg+xml"
+        }
+      }
+    },
+    "App icon": {
+      "name": "App icon",
+      "tile": "m",
+      "order": [
+        "ic_launcher_foreground.svg",
+        "ic_launcher_background.svg",
+        "ic_launcher_monochrome.svg",
+        "play-store-icon.svg",
+        "play-store-icon-512.png"
+      ],
+      "files": {
+        "ic_launcher_foreground.svg": {
+          "name": "ic_launcher_foreground.svg",
+          "blob": "3b3f55897295031a0782467ac31ad157",
+          "size": 8821,
+          "type": "image/svg+xml"
+        },
+        "ic_launcher_background.svg": {
+          "name": "ic_launcher_background.svg",
+          "blob": "3c93fab22793f18d9aa852014dc4d542",
+          "size": 161,
+          "type": "image/svg+xml"
+        },
+        "ic_launcher_monochrome.svg": {
+          "name": "ic_launcher_monochrome.svg",
+          "blob": "005b0073d54e80225309ec553be28412",
+          "size": 8817,
+          "type": "image/svg+xml"
+        },
+        "play-store-icon.svg": {
+          "name": "play-store-icon.svg",
+          "blob": "53919e306f69307f7e8e2c6f7dd1e166",
+          "size": 8852,
+          "type": "image/svg+xml"
+        },
+        "play-store-icon-512.png": {
+          "name": "play-store-icon-512.png",
+          "blob": "f9107d94426b936b360f7df16d533059",
+          "size": 24931,
+          "type": "image/png"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "lastChange": {
+    "by": "Jake",
+    "at": "2026-11-28T16:35:33Z",
+    "via": "Claude chat",
+    "note": "Added the Tend flower logo: lockups, marks, wordmarks, Android adaptive icon layers and Play Store icon, with logo guidelines."
+  }
+}

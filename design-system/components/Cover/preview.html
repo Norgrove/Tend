@@ -1,0 +1,63 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tend</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background-color: var(--surface); color: var(--on-surface); font-family: var(--font-sans); overflow: hidden; }
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; }
+  .art { position: absolute; top: 0; left: 480px; width: 480px; height: 288px; overflow: hidden; }
+  .art svg { display: block; width: 480px; height: 288px; }
+  .tint { fill: var(--primary-container); }
+  .brand { fill: var(--primary); }
+  .deep { fill: var(--inverse-surface); }
+  .warm { fill: var(--tertiary-container); }
+  .blk { rx: var(--corner-extra-large); }
+  .pill { rx: var(--corner-extra-large); }
+  .dot { fill: var(--primary); }
+  .dot.cut { fill: var(--surface); }
+  .dot.back { fill: var(--tertiary); }
+  .words { position: absolute; left: var(--space-10); bottom: var(--space-8); max-width: 440px; }
+  .name { margin: 0; font-family: var(--font-display); font-size: 120px; line-height: .92; font-weight: 400; letter-spacing: -0.01em; color: var(--on-surface); }
+  .tag { margin: var(--space-3) 0 0 6px; font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      primary-container 192x212 bleeding off the top (the calm core, largest) · primary 128x208 · inverse-surface 144x152 bleeding off the right edge (the deep Boreen green; flips to mist in dark so it never vanishes) · tertiary-container 192x48 pill once (warmth is earned) ≈ 34% of 960x288
+  arrangement one tall tint slab with satellites; bottoms on one line space-10 above the edge, space-4 gutters
+  pattern     discs, from "soft, friendly, large radii" and the product's own motif, the week: two rows of seven day discs (r = space-2) at a space-6 pitch on the tint; the first week full, the second part-way with one warm comeback disc
+  scales      sides in space-4 multiples; gutters space-4; disc pitch space-6, radius space-2; block corners corner-extra-large; pill rx = half its height (corner-extra-extra-large / 2)
+-->
+<rect class="tint blk" x="16" y="-28" width="192" height="212" rx="28"/>
+<rect class="warm pill" x="16" y="200" width="192" height="48" rx="24"/>
+<rect class="brand blk" x="224" y="40" width="128" height="208" rx="28"/>
+<rect class="deep blk" x="368" y="96" width="144" height="152" rx="28"/>
+<circle class="dot" cx="48" cy="112" r="8"/>
+<circle class="dot" cx="72" cy="112" r="8"/>
+<circle class="dot" cx="96" cy="112" r="8"/>
+<circle class="dot" cx="120" cy="112" r="8"/>
+<circle class="dot" cx="144" cy="112" r="8"/>
+<circle class="dot" cx="168" cy="112" r="8"/>
+<circle class="dot" cx="192" cy="112" r="8"/>
+<circle class="dot" cx="48" cy="144" r="8"/>
+<circle class="dot" cx="72" cy="144" r="8"/>
+<circle class="dot back" cx="96" cy="144" r="8"/>
+<circle class="dot" cx="120" cy="144" r="8"/>
+<circle class="dot cut" cx="144" cy="144" r="8"/>
+<circle class="dot cut" cx="168" cy="144" r="8"/>
+<circle class="dot cut" cx="192" cy="144" r="8"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Tend</h1>
+<p class="tag">Calm structure for looking after yourself.</p>
+</div>
+</div>
+</body>
+</html>

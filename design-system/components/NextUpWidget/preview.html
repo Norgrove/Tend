@@ -1,0 +1,24 @@
+<!-- @dsCard group="Widgets" height=224 subtitle="2×2 home-screen widget" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Next up widget</title></head>
+<body>
+<div id="root" class="td-stage">
+  <div class="td-widget td-nextup td-paper">
+    <p class="td-widget-label">Next up · 7:00</p>
+    <p class="td-nextup-name">Gym</p>
+    <p class="td-nextup-cue">10 minutes counts</p>
+    <button class="td-btn td-btn-filled td-interactive" aria-pressed="false">Done</button>
+  </div>
+</div>
+<script>
+  var b = document.querySelector('.td-nextup .td-btn');
+  b.addEventListener('click', function () {
+    var w = document.querySelector('.td-nextup');
+    w.querySelector('.td-widget-label').textContent = 'Next up · 22:30';
+    w.querySelector('.td-nextup-name').textContent = 'Wind down';
+    w.querySelector('.td-nextup-cue').textContent = 'Phone away, book out';
+  });
+</script>
+</body>
+</html>

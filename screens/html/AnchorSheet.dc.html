@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tend · Anchor options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap">
+<style>
+body{margin:0}
+.grain{background-image:url(/_blob/a4a4adaaf8add6f5069e6f59c4b387d4);background-size:240px 240px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #67716b;outline-offset:2px}
+</style>
+</helmet>
+<div class="grain" style="width:390px;height:844px;box-sizing:border-box;background-color:#f3f6ee;color:#0f1713;font-family:Figtree,Roboto,sans-serif;position:relative;overflow:hidden">
+
+  <div aria-hidden="true" style="padding:24px 16px;display:flex;flex-direction:column;gap:16px">
+    <div><p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:#525c55">Thursday 3 December</p>
+    <p style="margin:4px 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-size:32px;line-height:40px">Good morning, Jake</p></div>
+    <div style="height:56px"></div>
+    <div style="margin-top:8px;background:#d8e3cc;border-radius:28px;height:176px"></div>
+    <div style="background:#ffffff;border-radius:16px;height:64px;box-shadow:inset 0 0 0 1px #bec5b8"></div>
+    <div style="margin-top:-8px;background:#ffffff;border-radius:16px;height:64px;box-shadow:inset 0 0 0 1px #bec5b8"></div>
+  </div>
+
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.32)"></div>
+
+  <section role="dialog" aria-labelledby="sheet-title" style="position:absolute;left:0;right:0;bottom:0;background:#f1f4eb;border-radius:28px 28px 0 0;padding:8px 16px 24px;display:flex;flex-direction:column">
+    <span aria-hidden="true" style="align-self:center;width:32px;height:4px;border-radius:2px;background:#67716b;opacity:.6;margin-bottom:16px"></span>
+    <h2 id="sheet-title" style="margin:0 8px 0 7px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:24px;line-height:32px">Gym</h2>
+    <p style="margin:0 8px 16px;font-size:14px;line-height:20px;letter-spacing:.25px;color:#525c55">12:30 · after lunch</p>
+
+    <button style="display:flex;align-items:center;gap:16px;min-height:72px;padding:8px;border:0;border-radius:16px;background:#d8e3cc;color:#203026;text-align:left">
+      <span style="width:40px;height:40px;border-radius:20px;background:#43614d;color:#ffffff;display:grid;place-items:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg></span>
+      <span style="flex:1"><span style="display:block;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px">Do the ten-minute version</span><span style="display:block;font-size:14px;line-height:20px;letter-spacing:.25px">Still counts in full</span></span>
+    </button>
+
+    <div style="display:flex;flex-direction:column;gap:8px;padding:16px 8px 8px">
+      <div style="display:flex;align-items:center;gap:16px">
+        <span style="width:40px;height:40px;display:grid;place-items:center;flex:none;color:#525c55"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15h6M13 13l2 2-2 2"/></svg></span>
+        <span style="flex:1;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px">Swap to another day</span>
+      </div>
+      <div role="group" aria-label="Pick a day" style="display:flex;gap:8px;padding-left:56px">
+        <button aria-pressed="false" style="height:32px;padding:0 16px;border:0;border-radius:8px;background:transparent;color:#0f1713;box-shadow:inset 0 0 0 1px #67716b;font-size:14px;font-weight:500">Tonight</button>
+        <button aria-pressed="true" style="height:32px;padding:0 12px 0 8px;border:0;border-radius:8px;background:#d9ddd3;color:#282f2a;font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Saturday</button>
+        <button aria-pressed="false" style="height:32px;padding:0 16px;border:0;border-radius:8px;background:transparent;color:#0f1713;box-shadow:inset 0 0 0 1px #67716b;font-size:14px;font-weight:500">Sunday</button>
+      </div>
+    </div>
+
+    <button style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 8px;border:0;border-radius:16px;background:transparent;color:#0f1713;text-align:left">
+      <span style="width:40px;height:40px;display:grid;place-items:center;flex:none;color:#525c55"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span>
+      <span style="flex:1"><span style="display:block;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px">Change the cue</span><span style="display:block;font-size:14px;line-height:20px;letter-spacing:.25px;color:#525c55">After lunch</span></span>
+    </button>
+
+    <button style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 8px;border:0;border-radius:16px;background:transparent;color:#0f1713;text-align:left">
+      <span style="width:40px;height:40px;display:grid;place-items:center;flex:none;color:#525c55"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z"/></svg></span>
+      <span style="flex:1"><span style="display:block;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px">Make today a rest day</span><span style="display:block;font-size:14px;line-height:20px;letter-spacing:.25px;color:#525c55">Rest is part of the plan</span></span>
+    </button>
+
+    </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

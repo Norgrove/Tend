@@ -1,0 +1,31 @@
+<!-- @dsCard group="Sennight" height=320 subtitle="Step 1 of 6: how the week felt" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sennight step</title></head>
+<body>
+<div id="root" class="td-stage">
+  <section class="td-sheet td-paper" aria-labelledby="q">
+    <div class="td-progress" aria-label="Step 1 of 6"><span class="on"></span><span></span><span></span><span></span><span></span><span></span></div>
+    <p class="td-step-kicker">Your Sennight</p>
+    <h2 class="td-step-q" id="q">How did the week feel?</h2>
+    <div class="td-choices" role="group" aria-labelledby="q">
+      <button class="td-choice td-interactive" aria-pressed="false">Rough</button>
+      <button class="td-choice td-interactive" aria-pressed="false">Okay</button>
+      <button class="td-choice td-interactive" aria-pressed="false">Good</button>
+    </div>
+    <div class="td-sheet-actions">
+      <button class="td-btn td-btn-text td-interactive">Skip</button>
+      <button class="td-btn td-btn-filled td-interactive">Next</button>
+    </div>
+  </section>
+</div>
+<script>
+  var choices = document.querySelectorAll('.td-choice');
+  choices.forEach(function (c) {
+    c.addEventListener('click', function () {
+      choices.forEach(function (o) { o.setAttribute('aria-pressed', String(o === c)); });
+    });
+  });
+</script>
+</body>
+</html>

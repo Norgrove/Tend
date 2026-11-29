@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tend · Comeback</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap">
+<style>
+body{margin:0}
+.grain{background-image:url(/_blob/a4a4adaaf8add6f5069e6f59c4b387d4);background-size:240px 240px}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #67716b;outline-offset:2px}
+a{color:inherit}
+</style>
+</helmet>
+<div class="grain" style="width:390px;height:844px;box-sizing:border-box;background-color:#f3f6ee;color:#0f1713;font-family:Figtree,Roboto,sans-serif;display:flex;flex-direction:column;position:relative;overflow:hidden">
+
+  <div style="flex:1;min-height:0;padding:24px 16px 88px;display:flex;flex-direction:column;gap:16px">
+    <header style="display:flex;align-items:flex-start;justify-content:space-between">
+      <div>
+        <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:#525c55">Thursday 3 December</p>
+        <h1 style="margin:4px 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:32px;line-height:40px">Afternoon, Jake</h1>
+      </div>
+      <button aria-label="Settings" style="width:48px;height:48px;margin:-12px -12px 0 0;border:0;border-radius:24px;background:transparent;color:#525c55;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </header>
+
+    <a href="#week" aria-label="{{ weekAria }}" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-decoration:none;color:#525c55">
+      <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+        <span style="display:flex;flex-direction:column;align-items:center;gap:4px">
+          <span style="width:36px;height:36px;border-radius:18px;display:grid;place-items:center;background:{{ d.bg }};color:{{ d.fg }};box-shadow:{{ d.ring }}">
+            <sc-if value="{{ d.done }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></sc-if>
+            <sc-if value="{{ d.heart }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></sc-if>
+          </span>
+          <span style="font-size:12px;line-height:16px;font-weight:{{ d.weight }};letter-spacing:.5px;color:{{ d.label }}">{{ d.l }}</span>
+        </span>
+      </sc-for>
+    </a>
+
+    <section role="status" style="margin-top:8px;background:#eed1b3;color:#3a2210;border-radius:28px;padding:16px;display:flex;align-items:center;gap:16px">
+      <img src="/_blob/61b65c89c3d77e7c3860a2099a1834ab" alt="" style="width:48px;height:48px;flex:none">
+      <div>
+        <h2 style="margin:0 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:24px;line-height:32px">Back at it.</h2>
+        <p style="margin:0;font-size:14px;line-height:20px;letter-spacing:.25px">That's the bit that matters most.</p>
+      </div>
+    </section>
+    <section aria-label="Next up" style="margin-top:8px;background-color:#d8e3cc;color:#203026;border-radius:28px;padding:16px;display:flex;flex-direction:column">
+      <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px">{{ next.label }}</p>
+      <h2 style="margin:4px 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:32px;line-height:40px">{{ next.name }}</h2>
+      <p style="margin:0;font-size:14px;line-height:20px;letter-spacing:.25px">{{ next.cue }}</p>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button onClick="{{ next.done }}" style="flex:1;height:48px;border:0;border-radius:24px;background:#43614d;color:#ffffff;font-size:14px;font-weight:500;letter-spacing:.1px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Done</button>
+        <button style="height:48px;padding:0 20px;border:0;border-radius:24px;background:transparent;color:#203026;box-shadow:inset 0 0 0 1px #67716b;font-size:14px;font-weight:500;letter-spacing:.1px">{{ next.alt }}</button>
+      </div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <sc-for list="{{ rows }}" as="a" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:12px;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:16px;background:{{ a.bg }};box-shadow:{{ a.edge }}">
+          <div style="flex:1;min-width:0">
+            <p style="margin:0;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px;color:{{ a.nameColor }}">{{ a.name }}</p>
+            <p style="margin:0;font-size:14px;line-height:20px;letter-spacing:.25px;color:#525c55">{{ a.cue }}</p>
+          </div>
+          <button onClick="{{ a.toggle }}" aria-pressed="{{ a.pressed }}" aria-label="{{ a.aria }}" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:{{ a.btnBg }};color:#ffffff;box-shadow:{{ a.btnRing }};display:grid;place-items:center">
+            <sc-if value="{{ a.done }}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></sc-if>
+          </button>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{ showStep }}" hint-placeholder-val="{{ true }}">
+      <a href="#project" style="display:flex;align-items:center;gap:12px;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:16px;text-decoration:none;color:#0f1713;background:#ffffff;box-shadow:inset 0 0 0 1px #bec5b8">
+        <div style="flex:1;min-width:0">
+          <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:#525c55">Driving</p>
+          <p style="margin:0;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px">Check you have a provisional licence</p>
+        </div>
+        <span style="width:48px;height:48px;display:grid;place-items:center;flex:none;color:#525c55"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </sc-if>
+  </div>
+
+  <button aria-label="New thought" style="position:absolute;right:16px;bottom:96px;width:56px;height:56px;border:0;border-radius:16px;background:#d9ddd3;color:#282f2a;display:grid;place-items:center;box-shadow:0 1px 3px rgba(15,23,19,.16)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+
+  <nav aria-label="Main" style="height:80px;flex:none;background:#eff3e8;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;padding:0 8px">
+    <a href="#today" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#0f1713">
+      <span style="width:64px;height:32px;border-radius:16px;background:#d9ddd3;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+      <span style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:.5px">Today</span>
+    </a>
+    <a href="#week" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#525c55">
+      <span style="width:64px;height:32px;border-radius:16px;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="4.5" r="2"/><circle cx="18.5" cy="8.3" r="2"/><circle cx="18.5" cy="15.7" r="2"/><circle cx="12" cy="19.5" r="2"/><circle cx="5.5" cy="15.7" r="2"/><circle cx="5.5" cy="8.3" r="2"/></svg></span>
+      <span style="font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px">Week</span>
+    </a>
+    <a href="#projects" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#525c55">
+      <span style="width:64px;height:32px;border-radius:16px;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"/><path d="M6 4.5h11.5l-2.5 4 2.5 4H6"/></svg></span>
+      <span style="font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px">Projects</span>
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = {"gym": true, "read": false, "wind": false}; }
+  renderVals() {
+    const t = {"bg": "#f3f6ee", "fg": "#0f1713", "muted": "#525c55", "grain": "/_blob/a4a4adaaf8add6f5069e6f59c4b387d4", "heroBg": "#d8e3cc", "heroFg": "#203026", "btnBg": "#43614d", "btnFg": "#ffffff", "outline": "#67716b", "rowBg": "#ffffff", "rowEdge": "#bec5b8", "doneBg": "#e9efe2", "tickBg": "#43614d", "tickFg": "#ffffff", "ring": "#67716b", "discDone": "#43614d", "discDoneFg": "#ffffff", "discEmpty": "#d9ddd3", "today": "#43614d", "fabBg": "#d9ddd3", "fabFg": "#282f2a", "fabShadow": "0 1px 3px rgba(15,23,19,.16)", "navBg": "#eff3e8", "navPill": "#d9ddd3", "navOn": "#0f1713", "navOff": "#525c55", "focus": "#67716b"};
+    const c = {"state": {"gym": true, "read": false, "wind": false}, "comeback": true, "todayDone": false, "heroes": {"read": {"key": "read", "label": "Next up \u00b7 tonight", "name": "Read", "cue": "When you get into bed. One page counts.", "alt": "Swap day"}}, "heroOrder": ["read"], "showStep": false, "weekAria": "This week: Monday and Tuesday done, today a comeback", "rows": [{"key": "wake", "name": "Woke up", "cue": "7:58 \u00b7 right on plan", "fixed": true}, {"key": "gym", "name": "Gym", "cue": "12:40 \u00b7 10 min", "fixed": true}]};
+    const s = this.state;
+    const interactive = false;
+    const flip = (k) => interactive ? () => this.setState({ [k]: !s[k] }) : () => {};
+    const days = ['M','T','W','T','F','S','S'].map((l, i) => {
+      const today = i === 3;
+      const heart = today && c.comeback;
+      const done = !heart && (i < 2 || (today && (c.todayDone || s.gym)));
+      return { l, done, heart, bg: heart ? '#90582e' : done ? t.discDone : t.discEmpty, fg: heart ? '#ffffff' : t.discDoneFg,
+        ring: today && !done && !heart ? 'inset 0 0 0 2px ' + t.today : 'none', weight: today ? '600' : '500', label: today ? t.fg : t.muted };
+    });
+    const heroes = c.heroes;
+    const next = Object.assign({}, heroes[c.heroOrder.find(k => !s[k]) || c.heroOrder[c.heroOrder.length - 1]]);
+    next.done = flip(next.key);
+    const row = (r) => {
+      const done = r.fixed !== undefined ? r.fixed : !!s[r.key];
+      return { name: r.name, cue: done && r.doneCue ? r.doneCue : r.cue, done, pressed: done ? 'true' : 'false',
+        aria: r.name + (done ? '. Done. Mark not done.' : '. Not done. Mark done.'),
+        bg: done ? t.doneBg : t.rowBg, edge: done ? 'none' : 'inset 0 0 0 1px ' + t.rowEdge,
+        nameColor: t.fg,
+        btnBg: done ? t.tickBg : 'transparent', btnRing: done ? 'none' : 'inset 0 0 0 2px ' + t.ring,
+        toggle: r.fixed !== undefined ? () => {} : flip(r.key) };
+    };
+    const rows = c.rows.filter(r => !r.when || s[r.when]).filter(r => r.key !== next.key).map(row);
+    return { days, next, rows, showStep: c.showStep, weekAria: c.weekAria };
+  }
+}
+</script>
+</body>
+</html>

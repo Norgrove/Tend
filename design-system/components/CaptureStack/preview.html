@@ -1,0 +1,31 @@
+<!-- @dsCard group="Widgets" height=232 subtitle="Type a thought and save; the top card is always blank" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Capture stack widget</title></head>
+<body>
+<div id="root" class="td-stage">
+  <div class="td-capture">
+    <div class="td-capture-under u2 td-paper" aria-hidden="true"></div>
+    <div class="td-capture-under u1 td-paper" aria-hidden="true"></div>
+    <form class="td-capture-card td-paper">
+      <label class="td-widget-label" for="thought">New thought</label>
+      <textarea id="thought" rows="2" placeholder="Book a haircut for next week"></textarea>
+      <div class="td-capture-actions"><button class="td-btn td-btn-tonal td-interactive" type="submit">Save thought</button></div>
+    </form>
+    <p class="td-saved" role="status" aria-live="polite">Saved. It's in the app for your Sennight.</p>
+  </div>
+</div>
+<script>
+  var form = document.querySelector('.td-capture-card');
+  var ta = document.getElementById('thought');
+  var saved = document.querySelector('.td-saved');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!ta.value.trim()) { ta.focus(); return; }
+    ta.value = '';
+    saved.classList.add('show');
+    setTimeout(function () { saved.classList.remove('show'); }, 2200);
+  });
+</script>
+</body>
+</html>

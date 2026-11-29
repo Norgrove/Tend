@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tend · New project</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap">
+<style>
+body{margin:0}
+.grain{background-image:url(/_blob/a4a4adaaf8add6f5069e6f59c4b387d4);background-size:240px 240px}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #67716b;outline-offset:2px}
+</style>
+</helmet>
+<div class="grain" style="width:390px;height:844px;box-sizing:border-box;background-color:#f3f6ee;color:#0f1713;font-family:Figtree,Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:8px 4px 0">
+    <sc-if value="{{ canBack }}" hint-placeholder-val="{{ false }}"><button onClick="{{ back }}" aria-label="Back" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:#0f1713;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></sc-if>
+    <sc-if value="{{ noBack }}" hint-placeholder-val="{{ true }}"><span style="width:48px;height:48px;flex:none"></span></sc-if>
+    <div role="progressbar" aria-label="New project" aria-valuemin="1" aria-valuemax="5" aria-valuenow="{{ stepNum }}" style="flex:1;display:flex;gap:4px">
+      <sc-for list="{{ segs }}" as="g" hint-placeholder-count="5"><span style="flex:1;height:4px;border-radius:2px;background:{{ g.bg }}"></span></sc-for>
+    </div>
+    <button aria-label="Close" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:#525c55;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+
+  <div aria-live="polite" style="flex:1;min-height:0;padding:24px 16px 0;display:flex;flex-direction:column">
+
+    <sc-if value="{{ s0 }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <h1 style="margin:0 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">What do you want to make happen?</h1>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="wish" style="font-size:16px;line-height:24px;font-weight:600;letter-spacing:.15px">Project</label>
+          <input id="wish" value="Learn to drive" style="height:56px;box-sizing:border-box;border:0;border-radius:12px;background:#ffffff;box-shadow:inset 0 0 0 1px #67716b;padding:0 16px;font-size:16px;color:#0f1713">
+        </div>
+        </div>
+    </sc-if>
+
+    <sc-if value="{{ s1 }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <h1 style="margin:0 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">Roughly when by?</h1>
+        <div role="group" aria-label="When by" style="display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ whens }}" as="w" hint-placeholder-count="4">
+            <button onClick="{{ w.pick }}" aria-pressed="{{ w.pressed }}" style="min-height:56px;padding:0 16px;border:0;border-radius:16px;text-align:left;background:{{ w.bg }};color:{{ w.fg }};box-shadow:{{ w.ring }};font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:space-between">{{ w.label }}<sc-if value="{{ w.on }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></sc-if></button>
+          </sc-for>
+        </div>
+        </div>
+    </sc-if>
+
+    <sc-if value="{{ s2 }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <h1 style="margin:0 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">Picture it done. What's the best bit?</h1>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="why" style="font-size:16px;line-height:24px;font-weight:600;letter-spacing:.15px">In your words</label>
+          <textarea id="why" rows="3" style="box-sizing:border-box;border:0;border-radius:12px;background:#ffffff;box-shadow:inset 0 0 0 1px #67716b;padding:16px;font-size:16px;line-height:24px;color:#0f1713;resize:none">Being able to just go.</textarea>
+        </div>
+        </div>
+    </sc-if>
+
+    <sc-if value="{{ s3 }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <h1 style="margin:0 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">What's most likely to get in the way?</h1>
+        <p style="margin:-8px 0 0;font-size:16px;line-height:24px;color:#525c55">Naming it now makes the plan stronger.</p>
+        <div role="group" aria-label="Obstacle" style="display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{ obstacles }}" as="o" hint-placeholder-count="4">
+            <button onClick="{{ o.pick }}" aria-pressed="{{ o.pressed }}" style="min-height:56px;padding:0 16px;border:0;border-radius:16px;text-align:left;background:{{ o.bg }};color:{{ o.fg }};box-shadow:{{ o.ring }};font-size:16px;font-weight:500;display:flex;align-items:center;justify-content:space-between">{{ o.label }}<sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></sc-if></button>
+          </sc-for>
+        </div>
+        </div>
+    </sc-if>
+
+    <sc-if value="{{ s4 }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <h1 style="margin:0 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">Here's your plan</h1>
+        <section style="border-radius:16px;padding:16px;background:#ffffff;box-shadow:inset 0 0 0 1px #bec5b8">
+          <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:#525c55">If it gets hard</p>
+          <p style="margin:4px 0 0;font-size:16px;line-height:24px">{{ plan }}</p>
+        </section>
+        <section style="background-color:#d8e3cc;color:#203026;border-radius:28px;padding:16px">
+          <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px">Your first step</p>
+          <p style="margin:4px 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-size:24px;line-height:32px">Check you have a provisional licence</p>
+          </section>
+        </div>
+    </sc-if>
+  </div>
+
+  <div style="padding:16px 16px 24px">
+    <button onClick="{{ next }}" style="width:100%;height:56px;border:0;border-radius:28px;background:#43614d;color:#fff;font-size:16px;font-weight:500;letter-spacing:.1px">{{ nextLabel }}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, when: 2, obs: 0 }; }
+  renderVals() {
+    const s = this.state;
+    const opt = (label, on, pick) => ({ label, on, pick, pressed: on ? 'true' : 'false',
+      bg: on ? '#d8e3cc' : '#ffffff', fg: on ? '#203026' : '#0f1713', ring: on ? 'none' : 'inset 0 0 0 1px #bec5b8' });
+    const whens = ['In the next month', 'In a few months', 'April, during my sabbatical', 'No date, just someday']
+      .map((l, i) => opt(l, s.when === i, () => this.setState({ when: i })));
+    const obsList = [
+      ['The extension takes over', "If the extension takes over, I'll get the admin done in December."],
+      ['Booking things feels like a faff', "If booking feels like a faff, I'll do one booking during Sennight."],
+      ['Nerves about getting behind the wheel', "If nerves creep in, I'll book one lesson before the course to break the ice."],
+      ['Something else', "If something gets in the way, I'll pick the next step back up at Sennight."]
+    ];
+    const obstacles = obsList.map(([l], i) => opt(l, s.obs === i, () => this.setState({ obs: i })));
+    const segs = [0, 1, 2, 3, 4].map(k => ({ bg: k <= s.step ? '#43614d' : '#d9ddd3' }));
+    return {
+      stepNum: String(s.step + 1),
+      segs, whens, obstacles,
+      s0: s.step === 0, s1: s.step === 1, s2: s.step === 2, s3: s.step === 3, s4: s.step === 4,
+      plan: obsList[s.obs][1],
+      canBack: s.step > 0, noBack: s.step === 0,
+      back: () => this.setState({ step: Math.max(0, s.step - 1) }),
+      next: () => this.setState({ step: s.step === 4 ? 0 : s.step + 1 }),
+      nextLabel: s.step === 4 ? 'Start project' : 'Next'
+    };
+  }
+}
+</script>
+</body>
+</html>

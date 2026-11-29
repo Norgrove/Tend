@@ -1,0 +1,17 @@
+<!-- @dsCard group="Actions" height=120 subtitle="Filled, tonal, outlined, text, disabled" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Button</title></head>
+<body>
+<div id="root" class="td-stage">
+  <button class="td-btn td-btn-filled td-interactive">Start Sennight</button>
+  <button class="td-btn td-btn-tonal td-interactive">Minimum version</button>
+  <button class="td-btn td-btn-outlined td-interactive">Swap day</button>
+  <button class="td-btn td-btn-text td-interactive">Not today</button>
+  <button class="td-btn td-btn-filled" disabled>Saved</button>
+</div>
+<script>
+  document.querySelectorAll('.td-btn:not([disabled])').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); }); });
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!-- @dsCard group="Today" height=232 subtitle="To do and done; tap the circle" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Anchor card</title></head>
+<body>
+<div id="root" class="td-stage td-col">
+  <div class="td-anchor td-paper" data-done="false">
+    <div class="td-anchor-text">
+      <p class="td-anchor-name">Gym</p>
+      <p class="td-anchor-cue">7:00 · after breakfast</p>
+    </div>
+    <button class="td-done td-interactive" aria-pressed="false" aria-label="Gym, 7:00, after breakfast. Not done. Mark done.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </button>
+  </div>
+  <div class="td-anchor td-paper" data-done="true">
+    <div class="td-anchor-text">
+      <p class="td-anchor-name">Wake up</p>
+      <p class="td-anchor-cue">6:45 · done</p>
+    </div>
+    <button class="td-done td-interactive" aria-pressed="true" aria-label="Wake up, 6:45. Done. Mark not done.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </button>
+  </div>
+  <div class="td-anchor td-paper" data-done="false">
+    <div class="td-anchor-text">
+      <p class="td-anchor-name">Read</p>
+      <p class="td-anchor-cue">When I get into bed · 1 page counts</p>
+    </div>
+    <button class="td-done td-interactive" aria-pressed="false" aria-label="Read, when I get into bed. Not done. Mark done.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+    </button>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.td-anchor').forEach(function (card) {
+    var btn = card.querySelector('.td-done');
+    btn.addEventListener('click', function () {
+      var done = card.getAttribute('data-done') !== 'true';
+      card.setAttribute('data-done', String(done));
+      btn.setAttribute('aria-pressed', String(done));
+    });
+  });
+</script>
+</body>
+</html>

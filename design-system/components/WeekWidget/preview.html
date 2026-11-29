@@ -1,0 +1,27 @@
+<!-- @dsCard group="Widgets" height=200 subtitle="4×2 home-screen widget; no empty-zero state" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>This week widget</title></head>
+<body>
+<div id="root" class="td-stage">
+  <div class="td-widget td-week td-paper" role="group" aria-label="This week: 3 days on track, 1 comeback, today in progress">
+    <p class="td-widget-label">This week</p>
+    <div class="td-days"></div>
+    <p class="td-week-foot">Thursday's minimum is fine after rugby.</p>
+  </div>
+</div>
+<script>
+  var tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var heart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19s-6-3.8-6-8.6A3.4 3.4 0 0 1 12 8.2a3.4 3.4 0 0 1 6 2.2C18 15.2 12 19 12 19z"/></svg>';
+  var days = [['M','done'],['T','done'],['W',''],['T','comeback'],['F','today'],['S',''],['S','']];
+  var wrap = document.querySelector('.td-days');
+  days.forEach(function (d) {
+    var el = document.createElement('div');
+    el.className = 'td-day';
+    var icon = d[1] === 'done' ? tick : d[1] === 'comeback' ? heart : '';
+    el.innerHTML = '<span class="td-disc" data-state="' + d[1] + '">' + icon + '</span><span aria-hidden="true">' + d[0] + '</span>';
+    wrap.appendChild(el);
+  });
+</script>
+</body>
+</html>

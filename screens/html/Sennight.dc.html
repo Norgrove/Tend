@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tend · Sennight</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap">
+<style>
+body{margin:0}
+.grain{background-image:url(/_blob/a4a4adaaf8add6f5069e6f59c4b387d4);background-size:240px 240px}
+button,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid #67716b;outline-offset:2px}
+</style>
+</helmet>
+<div class="grain" style="width:390px;height:844px;box-sizing:border-box;background-color:#ecf1e5;color:#0f1713;font-family:Figtree,Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="display:flex;align-items:center;gap:8px;padding:8px 4px 0">
+    <sc-if value="{{ canBack }}" hint-placeholder-val="{{ false }}"><button onClick="{{ back }}" aria-label="Back" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:#0f1713;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button></sc-if>
+    <sc-if value="{{ noBack }}" hint-placeholder-val="{{ true }}"><span style="width:48px;height:48px;flex:none"></span></sc-if>
+    <div aria-label="{{ progressLabel }}" style="flex:1;display:flex;gap:4px">
+      <sc-for list="{{ segs }}" as="g" hint-placeholder-count="6"><span style="flex:1;height:4px;border-radius:2px;background:{{ g.c }}"></span></sc-for>
+    </div>
+    <button onClick="{{ close }}" aria-label="Close" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;color:#525c55;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+
+  <div style="flex:1;min-height:0;padding:24px 16px 0;display:flex;flex-direction:column;gap:16px">
+
+    <sc-if value="{{ s0 }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;padding-top:48px">
+        <img src="/_blob/61b65c89c3d77e7c3860a2099a1834ab" alt="" style="width:80px;height:80px;margin-bottom:32px">
+        <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:#525c55">Sunday 6 December</p>
+        <h1 style="margin:4px 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:36px;line-height:44px">Your Sennight</h1>
+        <p style="margin:8px 0 0;font-size:16px;line-height:24px;color:#525c55">About fifteen minutes. Every step can be skipped.</p>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:24px;font-size:16px;line-height:24px;color:#0f1713">
+          <span>4 of 5 weekdays up on time</span><span>Gym 2 of 3, plus a comeback on Thursday</span><span>Read most nights</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s1 }}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">How did the week feel?</h1>
+      <div role="group" aria-label="How the week felt" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px">
+        <sc-for list="{{ moods }}" as="m" hint-placeholder-count="3">
+          <button onClick="{{ m.pick }}" aria-pressed="{{ m.pressed }}" style="min-height:72px;border:0;border-radius:16px;background:{{ m.bg }};color:{{ m.fg }};box-shadow:{{ m.ring }};font-size:16px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">{{ m.label }}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s2 }}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">What helped, and what got in the way?</h1>
+      <label for="note" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">What helped, and what got in the way?</label>
+      <textarea id="note" rows="4" placeholder="Lunchtime gym worked. Late nights on Wednesday didn't." style="resize:none;border:0;border-radius:12px;background:#ffffff;box-shadow:inset 0 0 0 1px #67716b;padding:14px 16px;font-size:16px;line-height:24px;color:#0f1713"></textarea>
+    </sc-if>
+
+    <sc-if value="{{ s3 }}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">Pack for Tuesday and Wednesday</h1>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <sc-for list="{{ pack }}" as="p" hint-placeholder-count="4">
+          <button onClick="{{ p.toggle }}" role="checkbox" aria-checked="{{ p.checked }}" style="display:flex;align-items:center;gap:16px;min-height:56px;padding:0 8px;border:0;border-radius:16px;background:transparent;color:#0f1713;text-align:left;font-size:16px;line-height:24px">
+            <span style="width:24px;height:24px;border-radius:6px;flex:none;display:grid;place-items:center;background:{{ p.box }};box-shadow:{{ p.boxRing }};color:#fff"><sc-if value="{{ p.on }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></sc-if></span>{{ p.label }}
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s4 }}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">Upkeep and loose ends</h1>
+      <div style="border-radius:20px;background:#ffffff;box-shadow:inset 0 0 0 1px #bec5b8;padding:4px 0">
+        <div style="margin-left:16px;display:flex;align-items:center;gap:12px;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 0;box-shadow:inset 0 -1px 0 #e9efe2;">
+          <div style="flex:1;min-width:0"><p style="margin:0;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px">Haircut</p><p style="margin:0;font-size:14px;line-height:20px;letter-spacing:.25px;color:#525c55">Due next week · last one 26 October</p></div>
+          <button style="height:40px;padding:0 16px;border:0;border-radius:20px;background:#d9ddd3;color:#282f2a;font-size:14px;font-weight:500;letter-spacing:.1px">Book</button>
+        </div>
+        <div style="margin-left:16px;display:flex;align-items:center;gap:12px;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 0;box-shadow:inset 0 -1px 0 #e9efe2;">
+          <div style="flex:1;min-width:0"><p style="margin:0;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px">Manscaping</p><p style="margin:0;font-size:14px;line-height:20px;letter-spacing:.25px;color:#525c55">Today</p></div>
+          <button aria-label="Mark manscaping done" style="width:48px;height:48px;flex:none;border:0;border-radius:24px;background:transparent;box-shadow:inset 0 0 0 2px #67716b"></button>
+        </div>
+        <div style="margin-left:16px;display:flex;align-items:center;gap:12px;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 0;">
+          <div style="flex:1;min-width:0"><p style="margin:0;font-size:16px;line-height:24px;font-weight:500;letter-spacing:.15px">2 thoughts to sort</p></div>
+          <span style="width:48px;height:48px;display:grid;place-items:center;flex:none;color:#525c55"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s5 }}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">Driving</h1>
+      <div style="background:#d8e3cc;color:#203026;border-radius:28px;padding:16px;display:flex;flex-direction:column">
+        <p style="margin:0;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px">Next step</p>
+        <p style="margin:4px 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-size:24px;line-height:32px">Check you have a provisional licence</p>
+        <p style="margin:0;font-size:14px;line-height:20px;letter-spacing:.25px">Five minutes on GOV.UK.</p>
+        <div style="display:flex;gap:8px;margin-top:16px"><button style="flex:1;height:48px;padding:0 20px;border:0;border-radius:24px;background:#43614d;color:#fff;font-size:14px;font-weight:500">Pick a day</button><button style="height:48px;padding:0 20px;border:0;border-radius:24px;background:transparent;color:#203026;box-shadow:inset 0 0 0 1px #67716b;font-size:14px;font-weight:500">Already done</button></div>
+      </div>
+      </sc-if>
+
+    <sc-if value="{{ s6 }}" hint-placeholder-val="{{ false }}">
+      <h1 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:36px">Next week</h1>
+      <p style="margin:8px 0 0;font-size:16px;line-height:24px;font-weight:600;letter-spacing:.15px">Gym days</p>
+      <div role="group" aria-label="Gym days" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">
+        <sc-for list="{{ gymDays }}" as="d" hint-placeholder-count="7">
+          <button onClick="{{ d.toggle }}" aria-pressed="{{ d.pressed }}" aria-label="{{ d.full }}" style="height:44px;border:0;border-radius:22px;background:{{ d.bg }};color:{{ d.fg }};box-shadow:{{ d.ring }};font-size:14px;font-weight:500">{{ d.l }}</button>
+        </sc-for>
+      </div>
+      <div style="background:#ffffff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 0 0 0 1px #bec5b8;margin-top:16px">
+        <p style="margin:0;font-size:16px;line-height:24px;font-weight:600;letter-spacing:.15px">Wake time on home days</p>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <button onClick="{{ earlier }}" aria-label="15 minutes earlier" style="width:48px;height:48px;border:0;border-radius:24px;background:#d9ddd3;color:#282f2a;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <span style="font-family:'Young Serif',Georgia,serif;font-size:32px;line-height:40px">{{ wake }}</span>
+          <button onClick="{{ later }}" aria-label="15 minutes later" style="width:48px;height:48px;border:0;border-radius:24px;background:#d9ddd3;color:#282f2a;display:grid;place-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <p style="margin:0;font-size:14px;line-height:20px;color:#525c55">You were up by 8:00 on four mornings, so this moves half an hour earlier. Set it on your watch tonight.</p>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s7 }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:16px;padding-top:48px">
+        <img src="/_blob/61b65c89c3d77e7c3860a2099a1834ab" alt="" style="width:80px;height:80px;margin-bottom:16px">
+        <h1 style="margin:0 0 0 -1px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:36px;line-height:44px">Week sorted.</h1>
+        <p style="margin:0;font-size:16px;line-height:24px;color:#525c55">Bags packed, haircut on the list, one small step for driving. Gym Monday, Thursday and Friday. Up at {{ wake }}.</p>
+        <button style="align-self:flex-start;height:48px;padding:0 20px;border:0;border-radius:24px;background:transparent;color:#43614d;box-shadow:inset 0 0 0 1px #67716b;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Talk it through with Claude</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="padding:16px 16px 24px">
+    <button onClick="{{ next }}" style="width:100%;height:56px;border:0;border-radius:28px;background:#43614d;color:#fff;font-size:16px;font-weight:500;letter-spacing:.1px">{{ nextLabel }}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, mood: null, pack: [false, false, false, false], gym: [true, false, false, true, true, false, false], wakeMin: 450 }; }
+  renderVals() {
+    const s = this.state, step = s.step;
+    const set = (o) => this.setState(o);
+    const segs = [1,2,3,4,5,6].map((i) => ({ c: i <= Math.min(step, 6) ? '#43614d' : '#d9ddd3' }));
+    const moods = [['Rough','~'],['Okay','–'],['Good','+']].map(([label, glyph]) => {
+      const on = s.mood === label;
+      return { label, glyph, pressed: on ? 'true' : 'false', pick: () => set({ mood: label }),
+        bg: on ? '#d8e3cc' : '#ffffff', fg: on ? '#203026' : '#0f1713', ring: on ? 'none' : 'inset 0 0 0 1px #bec5b8' };
+    });
+    const packLabels = ['Cycling kit', 'Office clothes for Tuesday', 'Office clothes for Wednesday', 'Laptop and charger'];
+    const pack = packLabels.map((label, i) => ({ label, on: s.pack[i], checked: s.pack[i] ? 'true' : 'false',
+      box: s.pack[i] ? '#43614d' : 'transparent', boxRing: s.pack[i] ? 'none' : 'inset 0 0 0 2px #67716b',
+      toggle: () => { const n = s.pack.slice(); n[i] = !n[i]; set({ pack: n }); } }));
+    const names = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const gymDays = names.map((full, i) => ({ full, l: full[0], pressed: s.gym[i] ? 'true' : 'false',
+      bg: s.gym[i] ? '#43614d' : 'transparent', fg: s.gym[i] ? '#ffffff' : '#0f1713', ring: s.gym[i] ? 'none' : 'inset 0 0 0 1px #67716b',
+      toggle: () => { const n = s.gym.slice(); n[i] = !n[i]; set({ gym: n }); } }));
+    const wake = Math.floor(s.wakeMin / 60) + ':' + String(s.wakeMin % 60).padStart(2, '0');
+    const flags = {}; for (let i = 0; i <= 7; i++) flags['s' + i] = step === i;
+    return {
+      ...flags, segs, moods, pack, gymDays, wake,
+      progressLabel: step === 0 ? 'Not started' : 'Step ' + Math.min(step, 6) + ' of 6',
+      earlier: () => set({ wakeMin: Math.max(390, s.wakeMin - 15) }),
+      later: () => set({ wakeMin: Math.min(540, s.wakeMin + 15) }),
+      next: () => set({ step: step >= 7 ? 0 : step + 1 }),
+      back: () => set({ step: step === 0 ? 0 : step - 1 }),
+      close: () => set({ step: 0 }),
+      nextLabel: step === 0 ? 'Start' : step === 6 ? 'Finish' : step === 7 ? 'Done' : 'Next',
+      canBack: step > 0 && step < 7, noBack: !(step > 0 && step < 7),
+      backLabel: step === 0 ? 'Not now' : step === 7 ? '' : 'Back'
+    };
+  }
+}
+</script>
+</body>
+</html>

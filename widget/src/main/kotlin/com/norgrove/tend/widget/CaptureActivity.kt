@@ -264,7 +264,7 @@ private fun LiftWindow(source: Rect, onSave: suspend (String) -> Boolean, onClos
                     modifier = Modifier
                         .padding(16.dp)
                         .width((w - 32.dp).coerceAtLeast(0.dp))
-                        .graphicsLayer { alpha = noteAlpha.value * (1f - tuck.value * 2f).coerceIn(0f, 1f) },
+                        .graphicsLayer { alpha = noteAlpha.value * (1f - (drop.value - 0.2f) * 2f).coerceIn(0f, 1f) },
                 )
             }
         }
@@ -322,7 +322,7 @@ private fun LiftWindow(source: Rect, onSave: suspend (String) -> Boolean, onClos
                 Modifier
                     .placeAt { topRect() }
                     .graphicsLayer {
-                        alpha = (drop.value * 4f).coerceIn(0f, 1f)
+                        alpha = (drop.value * 10f).coerceIn(0f, 1f)
                         translationY = -with(density) { 40.dp.toPx() } * (1f - drop.value)
                     }
                     .clip(cardShape)

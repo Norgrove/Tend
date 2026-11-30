@@ -18,8 +18,8 @@ android {
         applicationId = "com.norgrove.tend"
         minSdk = 34
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.2.5"
+        versionCode = 9
+        versionName = "0.2.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

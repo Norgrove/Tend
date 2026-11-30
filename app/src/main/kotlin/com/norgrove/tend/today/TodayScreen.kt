@@ -8,8 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +97,7 @@ fun TodayRoute(
 ) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val haptics = rememberTendHaptics()
+    val handover = rememberHandover()
     var bloom by remember { mutableStateOf(false) }
     var pop by remember { mutableLongStateOf(0L) }
     var sheetFor by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -107,13 +107,16 @@ fun TodayRoute(
     LaunchedEffect(vm) {
         vm.effectFlow.collect { effect ->
             when (effect) {
+                // The day's disc and the comeback answer once the tick has landed in its row.
                 TodayEffect.LAST_OF_DAY -> {
+                    handover.awaitLanded()
                     pop = System.nanoTime()
                     delay(120)
                     haptics.softTick()
                 }
                 TodayEffect.COMEBACK -> {
                     bloom = true
+                    handover.awaitLanded()
                     delay(160)
                     haptics.softTick()
                     delay(90)
@@ -165,7 +168,7 @@ fun TodayRoute(
         }
     }
 
-    ui?.let { TodayContent(it, actions, contentPadding, bloom = bloom, popKey = pop) }
+    ui?.let { TodayContent(it, actions, contentPadding, bloom = bloom, popKey = pop, handover = handover) }
 
     sheetFor?.let { id ->
         val sheet = remember(id, ui) { vm.sheetFor(id) }
@@ -187,15 +190,19 @@ fun TodayRoute(
 
 @Composable
 fun TodayContent(
-    ui: TodayUi,
+    incoming: TodayUi,
     actions: TodayActions,
     contentPadding: PaddingValues = PaddingValues(),
     bloom: Boolean = false,
     popKey: Long = 0L,
+    handover: Handover = rememberHandover(),
 ) {
     val stagger = remember { !staggeredThisSession }
     LaunchedEffect(Unit) { staggeredThisSession = true }
+    LaunchedEffect(incoming) { handover.offer(incoming) }
+    val ui = handover.display ?: incoming
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
@@ -223,22 +230,28 @@ fun TodayContent(
                 ComebackCard(Copy.COMEBACK_TITLE, Copy.COMEBACK_LINE, Modifier.padding(top = TendSpacing.card + 8.dp), bloom = bloom)
             }
         }
-        item(key = "hero") { Hero(ui, actions, Modifier.padding(top = TendSpacing.card).staggerIn(2, stagger)) }
-        rows(ui.rows, actions, stagger)
+        item(key = "hero") { Hero(ui, actions, handover, Modifier.padding(top = TendSpacing.card).staggerIn(2, stagger)) }
+        rows(ui.rows, actions, stagger, handover)
+    }
+    HandoverOverlay(handover)
     }
 }
 
-private fun LazyListScope.rows(rows: List<RowUi>, actions: TodayActions, stagger: Boolean) {
+private fun LazyListScope.rows(rows: List<RowUi>, actions: TodayActions, stagger: Boolean, handover: Handover) {
     // 16 under the hero, then rows sit 8 apart.
     items(rows, key = { it.key }) { row ->
         val position = rows.indexOf(row)
+        // During a handover the flying copies stand in for rows that come and go, so they don't fade.
+        val quiet = handover.busy
         val m = Modifier
             .animateItem(
-                fadeInSpec = TendMotion.effects(),
+                fadeInSpec = if (quiet) null else TendMotion.effects(),
                 placementSpec = TendMotion.spatial(),
-                fadeOutSpec = TendMotion.fastEffects(),
+                fadeOutSpec = if (quiet) null else TendMotion.fastEffects(),
             )
             .padding(top = if (position == 0) TendSpacing.card else TendSpacing.group)
+            .handoverBounds(handover, row.key)
+            .handoverHidden(handover, row.key)
             .staggerIn(3 + position, stagger)
         when (row) {
             is RowUi.Wake -> AnchorRow("Woke up", row.detail, done = true, modifier = m, spokenName = "Woke up, ${row.detail}")
@@ -259,6 +272,7 @@ private fun LazyListScope.rows(rows: List<RowUi>, actions: TodayActions, stagger
                     Resting.MOVED -> TendIcons.Swap
                     null -> null
                 },
+                ringModifier = Modifier.handoverHidden(handover, HandoverKeys.ring(row.key)),
             )
         }
     }
@@ -299,40 +313,49 @@ private fun Greeting(ui: TodayUi) {
 }
 
 @Composable
-private fun Hero(ui: TodayUi, actions: TodayActions, modifier: Modifier = Modifier) {
+private fun Hero(ui: TodayUi, actions: TodayActions, handover: Handover, modifier: Modifier = Modifier) {
     val hero = ui.hero ?: return
-    val rise = with(LocalDensity.current) { 12.dp.roundToPx() }
-    val reduced = Tend.reducedMotion
-    val spatial = TendMotion.spatial<IntOffset>()
-    val effects = TendMotion.effects<Float>()
-    val fast = TendMotion.fastEffects<Float>()
-    val size = TendMotion.spatial<IntSize>()
-    AnimatedContent(
-        targetState = hero,
-        contentKey = { it.key },
-        modifier = modifier.padding(top = 8.dp),
-        transitionSpec = {
-            // The current anchor lifts away, 12dp up and fading; the next rises into its place.
-            if (reduced) {
-                fadeIn(effects) togetherWith fadeOut(fast)
-            } else {
-                (fadeIn(effects) + slideInVertically(spatial) { rise }) togetherWith
-                    (fadeOut(fast) + slideOutVertically(spatial) { -rise })
-            } using SizeTransform(clip = false) { _, _ -> size }
-        },
-        label = "hero",
-    ) { h ->
-        when (h) {
-            is HeroUi.Anchor -> HeroCard(
-                label = h.label,
-                title = h.title,
-                line = h.line,
-                secondary = h.secondary,
-                onDone = { actions.heroDone(h.anchorId) },
-                onSecondary = { actions.heroSecondary(h) },
-            )
-            HeroUi.AllDone -> AllDoneCard(Copy.ALL_DONE, Copy.ALL_DONE_LINE)
+    val m = modifier
+        .padding(top = 8.dp)
+        .handoverBounds(handover, HandoverKeys.HERO)
+        .graphicsLayer {
+            alpha = handover.heroAlpha.value
+            translationY = handover.heroRise.value
         }
+    if (handover.animates) {
+        // The handover moves the pieces itself, so the hero changes in place.
+        // A new anchor gets a fresh card, so nothing (a press ripple, a cross-fade) carries over.
+        Box(m) { key(hero.key) { HeroBody(hero, actions, handover) } }
+    } else {
+        // Animations off: a plain cross-fade.
+        val effects = TendMotion.effects<Float>()
+        val fast = TendMotion.fastEffects<Float>()
+        AnimatedContent(
+            targetState = hero,
+            contentKey = { it.key },
+            modifier = m,
+            transitionSpec = { fadeIn(effects) togetherWith fadeOut(fast) using SizeTransform(clip = false) },
+            label = "hero",
+        ) { HeroBody(it, actions, handover) }
+    }
+}
+
+@Composable
+private fun HeroBody(h: HeroUi, actions: TodayActions, handover: Handover) {
+    when (h) {
+        is HeroUi.Anchor -> HeroCard(
+            label = if (handover.heroStepBack) handover.heroLabel ?: h.label else h.label,
+            title = h.title,
+            line = h.line,
+            secondary = h.secondary,
+            onDone = { if (!handover.tick(h.anchorId) { actions.heroDone(h.anchorId) }) actions.heroDone(h.anchorId) },
+            onSecondary = { actions.heroSecondary(h) },
+            stepBack = handover.heroStepBack,
+            doneModifier = Modifier
+                .handoverBounds(handover, HandoverKeys.HERO_DONE)
+                .handoverHidden(handover, HandoverKeys.HERO_DONE),
+        )
+        HeroUi.AllDone -> AllDoneCard(Copy.ALL_DONE, Copy.ALL_DONE_LINE)
     }
 }
 

@@ -143,13 +143,19 @@ object TodayBuilder {
             dateLine = Copy.date(today),
             greeting = Copy.greeting(now.toLocalTime()),
             name = snap.profile?.name ?: "",
-            week = discs.map { WeekDiscUi(letter(it.date.dayOfWeek), it.filled, it.isToday, it.heart) },
+            week = discs.map { WeekDiscUi(letter(it.date.dayOfWeek), it.filled, it.isToday, it.heart, if (it.isToday) progress(day) else 0f) },
             weekDescription = weekDescription(discs),
             comeback = comeback,
             hero = hero,
             rows = rows,
             dayFilled = WeekStrip.isFilled(today, anchors, events),
         )
+    }
+
+    /** How much of today's countable anchors are done, for the arc on today's disc. */
+    private fun progress(day: List<ScheduledAnchor>): Float {
+        val countable = Schedule.countable(day)
+        return if (countable.isEmpty()) 0f else countable.count { it.isDone }.toFloat() / countable.size
     }
 
     /** Taps show at once; the write catches up a moment later. */

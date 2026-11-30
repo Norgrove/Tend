@@ -16,7 +16,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
@@ -39,14 +40,19 @@ class TodayViewModelTest {
     private lateinit var db: TendDatabase
     private val clock = Clock.fixed(Instant.parse("2026-12-03T09:00:00Z"), ZoneId.of("Europe/London"))
 
+    // One main thread, as on the phone: the view model's work never runs on Room's threads.
+    private val main = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "main") }
+    private val mainDispatcher = main.asCoroutineDispatcher()
+
     @Before fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(mainDispatcher)
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), TendDatabase::class.java).build()
     }
 
     @After fun tearDown() {
         db.close()
         Dispatchers.resetMain()
+        main.shutdown()
     }
 
     @Test fun fastRepeatedTapsSettleCorrectly() = runBlocking {
@@ -54,12 +60,14 @@ class TodayViewModelTest {
         val repo = TendRepository(db.dao(), clock)
         repo.seedIfEmpty()
         repo.completeSetup()
-        val vm = TodayViewModel(repo, DayRefresher(repo, SleepReader(context), NudgeScheduler(context, repo)), clock)
+        val vm = withContext(Dispatchers.Main) {
+            TodayViewModel(repo, DayRefresher(repo, SleepReader(context), NudgeScheduler(context, repo)), clock)
+        }
         val collector = launch(Dispatchers.Main) { vm.state.collect {} }
         withTimeout(5_000) { vm.state.first { it != null } }
 
-        // Seven quick taps on Wind down, faster than the database can answer.
-        repeat(7) { vm.toggle(3) }
+        // Seven quick taps on Wind down, in one go on the main thread, faster than the database can answer.
+        withContext(Dispatchers.Main) { repeat(7) { vm.toggle(3) } }
 
         withTimeout(5_000) {
             while (db.dao().allActivities().count { it.anchorId == 3L } < 7) kotlinx.coroutines.delay(10)

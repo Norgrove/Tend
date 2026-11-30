@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +44,8 @@ data class WeekDiscUi(
     val filled: Boolean,
     val isToday: Boolean,
     val heart: Boolean,
+    /** Today only: how much of the day is done, drawn as an arc until the disc fills. */
+    val progress: Float = 0f,
 )
 
 /**
@@ -74,7 +82,8 @@ private fun Disc(d: WeekDiscUi, pop: Boolean) {
         else -> Tend.surfaces.discEmpty
     }
     val bg by animateColorAsState(bgTarget, TendMotion.effects(), label = "disc")
-    val ring = if (d.isToday && !d.filled && !d.heart) colors.primary else Color.Transparent
+    val showArc = d.isToday && !d.filled && !d.heart
+    val arc by animateFloatAsState(if (showArc) d.progress.coerceIn(0f, 1f) else 0f, TendMotion.spatial(), label = "arc")
     val scale: Animatable<Float, AnimationVector1D> = remember { Animatable(1f) }
     val celebrate = TendMotion.celebrate<Float>()
     val still = Tend.reducedMotion
@@ -90,7 +99,7 @@ private fun Disc(d: WeekDiscUi, pop: Boolean) {
             .size(36.dp)
             .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .background(bg, CircleShape)
-            .border(2.dp, ring, CircleShape),
+            .then(if (showArc) Modifier.drawBehind { drawDayArc(colors.primary, arc) } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         when {
@@ -98,4 +107,14 @@ private fun Disc(d: WeekDiscUi, pop: Boolean) {
             d.filled -> Icon(TendIcons.CheckBold, null, tint = colors.onPrimary, modifier = Modifier.size(18.dp))
         }
     }
+}
+
+/** Today's ring: a faint track, and an arc that grows with each Done, from the top, clockwise. */
+private fun DrawScope.drawDayArc(color: Color, progress: Float) {
+    val w = 2.dp.toPx()
+    val inset = w / 2
+    val topLeft = Offset(inset, inset)
+    val arcSize = Size(size.width - w, size.height - w)
+    drawArc(color.copy(alpha = 0.35f), 0f, 360f, false, topLeft, arcSize, style = Stroke(w))
+    if (progress > 0f) drawArc(color, -90f, 360f * progress, false, topLeft, arcSize, style = Stroke(w, cap = StrokeCap.Round))
 }

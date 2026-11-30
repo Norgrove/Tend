@@ -56,8 +56,12 @@ class TodayViewModel @Inject constructor(
     val state: StateFlow<TodayUi?> = combine(repo.snapshot(), minutes, smallestChosen, optimistic, inFlight) { snap, now, chosen, pending, writing ->
         latestSnapshot = snap
         // Drop optimistic taps once every write has landed and the database agrees.
-        val stillPending = pending.filter { (id, done) -> (writing[id] ?: 0) > 0 || isDone(snap, id, now) != done }
-        if (stillPending.size != pending.size) optimistic.value = stillPending
+        val settled = pending.filter { (id, done) -> (writing[id] ?: 0) == 0 && isDone(snap, id, now) == done }
+        val stillPending = pending - settled.keys
+        if (settled.isNotEmpty()) {
+            // Atomically, and only if no newer tap replaced the entry meanwhile.
+            optimistic.update { m -> m.filterNot { (id, done) -> settled[id] == done && (inFlight.value[id] ?: 0) == 0 } }
+        }
         TodayBuilder.build(snap, now, repo.zone, chosen, stillPending)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -76,8 +80,14 @@ class TodayViewModel @Inject constructor(
     fun toggle(anchorId: Long) {
         val ui = state.value ?: return
         val row = ui.rows.firstOrNull { it is RowUi.Anchor && it.anchorId == anchorId } as? RowUi.Anchor
-        val done = row?.done ?: false
-        setDone(anchorId, !done, smallest = false)
+        val shownDone = row?.done ?: false
+        // A tap still on its way decides, so fast taps alternate even before the screen catches up.
+        var target = false
+        optimistic.update { m ->
+            target = !(m[anchorId] ?: shownDone)
+            m + (anchorId to target)
+        }
+        setDone(anchorId, target, smallest = false)
     }
 
     /** The hero's Done: the smallest version if it was chosen. */

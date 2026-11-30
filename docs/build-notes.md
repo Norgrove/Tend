@@ -93,6 +93,22 @@ These can't be checked from the build machine. They're the remaining items on th
 - Predictive back on pushed screens. It shrinks towards 90% and fades, but the corner rounding to 28 isn't done yet
 - Generating the Baseline Profile (`./gradlew :app:generateBaselineProfile`) and running the Macrobenchmarks
 
+## The Done handover (added 30 November 2026)
+
+Done used to swap the hero's content in place, so you couldn't see where the anchor went. It's now a handover, built from the prototype Jake approved (https://claude.ai/artifact/HdACQo4UqHZvNPpMM5MH2a):
+
+1. **Tick.** The Done button gathers into a ring at the card's right edge and the tick draws in. For a beat the card reads "Done · 9:02 / Gym ✓".
+2. **Drop.** The card folds into the anchor's row; the tick drops into the row's ring with one small bounce.
+3. **Rise.** The next anchor lifts out of the list into the hero, its empty ring opening into the new Done button.
+
+- How it's built: `today/Handover.kt`. Today keeps showing the earlier state while copies fly between the two measured layouts in an overlay; the real hero and row stay hidden until something lands on them. Springs are the motion scheme's (expressive only for the tick and its drop).
+- Unticking a row above the hero runs the same in reverse. The last anchor folds in and "All done for today" rises up. Today's disc and the comeback answer when the card lands, not at the tap.
+- Animations off: a plain cross-fade, as before.
+- Haptics: unchanged, one Confirm per tap. The last-of-day second tick now comes 120ms after the landing.
+- **New, for review:** today's disc has a thin arc that grows with each Done until the day fills. It isn't in the design system; it's two lines to remove if it doesn't earn its place.
+- The build plan's Today table (`03-build-plan.md`) is updated here. The live build-plan artifact still has the old wording.
+- Tests: `HandoverTest` steps the clock through Done, the last anchor and an untick, in light and dark, and keeps key frames in `app/screenshots/Handover-*`. Add `-Ptend.film` to write every frame to `app/build/film`.
+
 ## Tests
 
 - `:core:rules`: 52 tests covering the wake ramp (good week steps once, mixed week holds, never past 6:30, office days fixed, no guessing), next up, comeback, week strip, nudges and quiet hours, and copy (including a check for banned words).

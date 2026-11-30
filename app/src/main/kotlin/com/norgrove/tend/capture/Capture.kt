@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.norgrove.tend.design.TendMotion
 import com.norgrove.tend.design.components.CaptureButton
+import com.norgrove.tend.design.components.CaptureCard
 import com.norgrove.tend.design.components.ContentMaxWidth
 import com.norgrove.tend.design.components.TendButton
 import com.norgrove.tend.design.grain
@@ -105,8 +106,10 @@ fun CaptureLayer(
                     resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
                 )
                 if (isOpen) {
-                    CaptureSheet(
+                    CaptureCard(
                         draft = draft,
+                        placeholder = Copy.NEW_THOUGHT,
+                        saveLabel = Copy.SAVE_THOUGHT,
                         onSave = { if (onSave()) haptics.confirm() },
                         modifier = Modifier.imePadding().then(shared),
                     )
@@ -119,50 +122,3 @@ fun CaptureLayer(
         }
     }
 }
-
-/** The capture card: one field, ready to type, and Save thought. */
-@Composable
-fun CaptureSheet(draft: TextFieldState, onSave: () -> Unit, modifier: Modifier = Modifier, autoFocus: Boolean = true) {
-    val colors = MaterialTheme.colorScheme
-    val focus = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(autoFocus) {
-        if (autoFocus) {
-            focus.requestFocus()
-            keyboard?.show()
-        }
-    }
-    val shape = RoundedCornerShape(topStart = TendRadius.cornerExtraLarge, topEnd = TendRadius.cornerExtraLarge)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .shadow(3.dp, shape)
-            .clip(shape)
-            .background(colors.surfaceContainerHighest)
-            .grain()
-            .navigationBarsPadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(top = 8.dp, start = 4.dp, end = 4.dp)) {
-            if (draft.text.isEmpty()) {
-                Text(Copy.NEW_THOUGHT, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-            }
-            BasicTextField(
-                state = draft,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
-                cursorBrush = SolidColor(colors.primary),
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 8),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focus)
-                    .semantics { contentDescription = Copy.NEW_THOUGHT },
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TendButton(Copy.SAVE_THOUGHT, onSave, enabled = draft.text.isNotBlank())
-        }
-    }
-}
-

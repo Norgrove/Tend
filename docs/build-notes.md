@@ -109,6 +109,37 @@ Done used to swap the hero's content in place, so you couldn't see where the anc
 - The build plan's Today table (`03-build-plan.md`) is updated here. The live build-plan artifact still has the old wording.
 - Tests: `HandoverTest` steps the clock through Done, the last anchor and an untick, in light and dark, and keeps key frames in `app/screenshots/Handover-*`. Add `-Ptend.film` to write every frame to `app/build/film`.
 
+## Phase 2: widgets and capture (30 November 2026)
+
+What's new:
+
+- **Capture.** The capture button is back on Today and Week. It grows into the capture sheet (a container transform), and the keyboard rises with it. Save thought puts a dot on the Week tab once. Closing without saving keeps the draft.
+- **Week** lists the thoughts waiting for Sennight, newest first, with no counts (Jake's choice). Sorting them comes with Sennight in phase 3.
+- **Thoughts** are a new Room record. Database version 2 has a tested migration from version 1, and the export format is now 2 (version 1 files still import).
+- **Widgets** live in a new `:widget` module on Glance 1.2.0:
+  - **Next up** (2×2, or 4×2 when stretched). Done works without opening the app: the button turns into the tick at once, the Done saves via WIDGET, then the widget moves on. Once today is done, it shows tomorrow's first anchor with no button.
+  - **Capture stack** (2×2). Tapping the blank top card opens a small capture window with the keyboard up. Saved thoughts show only as up to two cards of depth behind it.
+  - **This week** (4×2). The seven circles, the heart on comeback days, and the same progress arc as Today (Jake's choice). There's no "Sennight Sunday" line until phase 3 (Jake's choice). Tapping it opens Tend.
+- **Keeping widgets current.** The widgets follow the data whenever anything changes, and a scheduled refresh runs at each anchor's time and just after midnight. Nothing polls. On Android 15 and up, the widget picker shows real previews.
+
+Decisions to review:
+
+1. **The widget line is shorter than the hero's**: "10 minutes counts", as in `HomeScreen.png`. In the small Next up widget it stays on one line, with an ellipsis if it's long, so it never runs under Done. The full line is on Today and read by TalkBack.
+2. **Glance can only use system fonts**, so widget text uses small layouts that load Tend's bundled Young Serif and Figtree.
+3. **This week opens Today**, as its README says. The build plan says Week, but in phase 2 Week only lists thoughts.
+4. **Widget backgrounds and circles are shape drawables**, so they stay round even where outline clipping isn't available.
+5. **Haptics are unchanged.** Widgets add none beyond the launcher's, as the build plan says. Saving in the capture window is a Confirm.
+
+Still needs the Pixel:
+
+- Placing each widget, and resizing Next up to 4×2
+- Done from the widget
+- Capture from the widget, with the keyboard coming up
+- Widget previews in the picker
+- Widgets moving on at an anchor's time and at midnight
+
+Tests: `WidgetStatesTest`, `WidgetScreenshotTest` (each widget rendered as a launcher would, in light and dark, kept in `widget/screenshots/`), `CaptureTest` (the button growing into the sheet, then the Week dot), `MigrationTest`, and new copy tests.
+
 ## Tests
 
 - `:core:rules`: 52 tests covering the wake ramp (good week steps once, mixed week holds, never past 6:30, office days fixed, no guessing), next up, comeback, week strip, nudges and quiet hours, and copy (including a check for banned words).

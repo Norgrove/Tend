@@ -41,6 +41,7 @@ import com.norgrove.tend.habit.HabitContent
 import com.norgrove.tend.capture.CaptureLayer
 import com.norgrove.tend.week.ThoughtUi
 import com.norgrove.tend.week.WeekContent
+import com.norgrove.tend.widget.CaptureWindow
 import androidx.compose.foundation.text.input.TextFieldState
 import com.norgrove.tend.habit.HabitViewModel
 import com.norgrove.tend.settings.SettingsContent
@@ -183,6 +184,12 @@ class ScreenshotTest(private val mode: Mode) {
         TendPage {
             Today(TodayFixtures.morning)
             CaptureLayer(open = true, draft = TextFieldState("Check when touch rugby restarts"), onOpen = {}, onClose = {}, onSave = { true }, buttonBottom = 96.dp)
+        }
+    }
+
+    @Test fun captureWindow() = shootAll("CaptureWindow") {
+        Box(Modifier.fillMaxSize().background(Color(0xFF515E4D))) {
+            CaptureWindow(onSave = { true }, onClose = {}, draft = TextFieldState("Book a haircut"))
         }
     }
 

@@ -187,6 +187,23 @@ class ScreenshotTest(private val mode: Mode) {
         }
     }
 
+    @Test fun editThought() = shootAll("EditThought") {
+        TendPage {
+            WeekContent(
+                listOf(
+                    ThoughtUi(3, "Check when touch rugby restarts", "Today, 9:02"),
+                    ThoughtUi(2, "Book a haircut", "Yesterday"),
+                ),
+                androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp),
+            )
+            TendNavBar(tabs, 1, {}, Modifier.align(Alignment.BottomCenter))
+            CaptureLayer(
+                open = false, draft = TextFieldState(), onOpen = {}, onClose = {}, onSave = { false }, buttonBottom = 96.dp,
+                editing = true, edit = TextFieldState("Book a haircut"),
+            )
+        }
+    }
+
     @Test fun captureWindow() = shootAll("CaptureWindow") {
         Box(Modifier.fillMaxSize().background(Color(0xFF515E4D))) {
             CaptureWindow(onSave = { true }, onClose = {}, draft = TextFieldState("Book a haircut"))

@@ -95,7 +95,4 @@ object WidgetStates {
         }
         return WeekState(days, "This week: " + listOfNotNull(done, todayPart).joinToString(", "))
     }
-
-    /** How many cards show behind the capture card, as depth: none, one or two. Never a count. */
-    fun depth(waiting: Int): Int = waiting.coerceIn(0, 2)
 }

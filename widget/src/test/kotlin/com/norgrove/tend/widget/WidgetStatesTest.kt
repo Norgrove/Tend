@@ -31,10 +31,4 @@ class WidgetStatesTest {
         assertEquals(4, one.days[3].arcStep) // one of three done: a third of the way round
         assertTrue(one.spoken.startsWith("This week: Monday and Tuesday done"))
     }
-
-    @Test fun depthIsNeverACount() {
-        assertEquals(0, WidgetStates.depth(0))
-        assertEquals(1, WidgetStates.depth(1))
-        assertEquals(2, WidgetStates.depth(17))
-    }
 }

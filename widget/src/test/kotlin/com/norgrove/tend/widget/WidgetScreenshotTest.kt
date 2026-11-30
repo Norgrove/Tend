@@ -67,9 +67,9 @@ class WidgetScreenshotTest(private val dark: Boolean) {
         NextUpContent(WidgetStates.nextUp(WidgetFixtures.allDoneToday(), WidgetFixtures.thursday.atTime(23, 40), WidgetFixtures.zone), ticked = null)
     }
 
-    @Test fun capture() = shoot("Capture", DpSize(173.dp, 176.dp)) { CaptureContent(depth = 2) }
+    @Test fun capture() = shoot("Capture", DpSize(173.dp, 176.dp)) { CaptureContent() }
 
-    @Test fun captureEmpty() = shoot("Capture-empty", DpSize(173.dp, 176.dp)) { CaptureContent(depth = 0) }
+    @Test fun captureWide() = shoot("Capture-wide", DpSize(238.dp, 220.dp)) { CaptureContent() }
 
     @Test fun week() = shoot("Week", DpSize(358.dp, 150.dp)) {
         WeekContent(WidgetStates.week(WidgetFixtures.snapshot(listOf(WidgetFixtures.done(1, WidgetFixtures.thursday, 12))), morning, WidgetFixtures.zone))

@@ -48,6 +48,10 @@ fun CaptureCard(
     modifier: Modifier = Modifier,
     autoFocus: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
+    /** A sheet by default; the widget's capture window uses a whole card, in the stack's tone. */
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(topStart = TendRadius.cornerExtraLarge, topEnd = TendRadius.cornerExtraLarge),
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    sheet: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
@@ -58,15 +62,14 @@ fun CaptureCard(
             keyboard?.show()
         }
     }
-    val shape = RoundedCornerShape(topStart = TendRadius.cornerExtraLarge, topEnd = TendRadius.cornerExtraLarge)
     Column(
         modifier
             .fillMaxWidth()
-            .shadow(3.dp, shape)
+            .shadow(if (sheet) 3.dp else 0.dp, shape)
             .clip(shape)
-            .background(colors.surfaceContainerHighest)
+            .background(containerColor)
             .grain()
-            .navigationBarsPadding()
+            .then(if (sheet) Modifier.navigationBarsPadding() else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.norgrove.tend.TodayFixtures
 import com.norgrove.tend.capture.CaptureLayer
@@ -91,6 +92,26 @@ class CaptureTest(private val dark: Boolean) {
         compose.waitForIdle()
         capture("Capture-saved-week-dot")
         assertEquals(listOf("Check when touch rugby restarts"), saved)
+    }
+
+    @Test fun widgetWindowDropsTheCardIntoTheStack() {
+        var closed = false
+        compose.setContent {
+            TendTheme(darkTheme = dark, reducedMotion = false) {
+                androidx.compose.foundation.layout.Box(Modifier.background(androidx.compose.ui.graphics.Color(0xFF515E4D))) {
+                    com.norgrove.tend.widget.CaptureWindow(
+                        onSave = { it.isNotBlank() },
+                        onClose = { closed = true },
+                        draft = TextFieldState("Book a haircut"),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Save thought").performClick()
+        film("window", mapOf(330 to "1-saved", 1023 to "2-dropping"), until = 1800)
+        assertEquals(true, closed)
     }
 
     private fun capture(name: String) = compose.onRoot().captureRoboImage("screenshots/$name-$theme.png")

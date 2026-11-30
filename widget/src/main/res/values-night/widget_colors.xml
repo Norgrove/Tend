@@ -16,4 +16,8 @@
     <color name="widget_on_tertiary">#4A2614</color>
     <color name="widget_flower_petals">#D8E3CC</color>
     <color name="widget_flower_centre">#C28B5E</color>
+    <!-- The capture stack: the top card is the lightest; the ones behind step back. -->
+    <color name="widget_card_top">#2A3F32</color>
+    <color name="widget_card_mid">#203026</color>
+    <color name="widget_card_back">#16221C</color>
 </resources>

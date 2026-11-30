@@ -3,9 +3,6 @@ package com.norgrove.tend.widget
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -24,7 +21,6 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
-import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -36,27 +32,22 @@ import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import com.norgrove.tend.rules.Copy
-import kotlinx.coroutines.flow.map
 
 /**
- * The capture stack. The top card is always blank; tapping it opens the capture window with
- * the keyboard up, since widgets can't take text. Saved thoughts show only as depth behind it,
- * up to two cards, never as a count or a preview.
+ * The capture stack: a blank card on top of a stack of cards. The top card is always empty and
+ * ready to write on; tapping it opens the capture window with the keyboard up, since widgets
+ * can't take text. Saved cards go into the stack underneath and can't be browsed from here.
+ * The stack always shows two cards behind, so it never hints at how many are waiting.
  */
 class CaptureWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val repo = context.widgetEntry().repository()
-        val first = repo.waitingThoughtCount()
-        provideContent {
-            val waiting by remember { repo.waitingThoughts().map { it.size } }.collectAsState(first)
-            CaptureContent(WidgetStates.depth(waiting))
-        }
+        provideContent { CaptureContent() }
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideContent { CaptureContent(depth = 2) }
+        provideContent { CaptureContent() }
     }
 }
 
@@ -64,41 +55,39 @@ class CaptureWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = CaptureWidget()
 }
 
+/** How far each card behind peeks out below the one in front, and how much narrower it is. */
+private val PEEK = 12.dp
+private val STEP_IN = 12.dp
+
 @Composable
-fun CaptureContent(depth: Int) {
+fun CaptureContent() {
     val context = LocalContext.current
     val size = LocalSize.current
     val open = actionStartActivity(
         Intent(context, CaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
     )
-    val step = 8.dp
     Box(
         GlanceModifier.fillMaxSize().clickable(open).semantics { contentDescription = Copy.NEW_THOUGHT },
         contentAlignment = Alignment.TopCenter,
     ) {
-        // The cards behind, deepest first: shapes only.
-        for (k in depth downTo 1) {
-            val inset = 12.dp * k
-            Box(GlanceModifier.fillMaxSize().padding(start = inset, end = inset)) {
-                Box(
-                    GlanceModifier
-                        .fillMaxWidth()
-                        .height(size.height - step * (depth - k))
-                        .cornerRadius(28.dp)
-                        .background(ImageProvider(R.drawable.widget_bg_surface_high)),
-                ) {}
-            }
-        }
+        // The cards behind, deepest first: shapes only, stepping back in tone.
+        Card(R.drawable.widget_card_back, inset = STEP_IN * 2, height = size.height)
+        Card(R.drawable.widget_card_mid, inset = STEP_IN, height = size.height - PEEK)
+        // The top card: blank, with a cursor waiting.
         Box(
             GlanceModifier
                 .fillMaxWidth()
-                .height(size.height - step * depth)
+                .height(size.height - PEEK * 2)
                 .cornerRadius(28.dp)
-                .background(ImageProvider(R.drawable.widget_bg_surface)),
+                .background(ImageProvider(R.drawable.widget_card_top)),
         ) {
             Box(GlanceModifier.fillMaxSize().cornerRadius(28.dp).background(ImageProvider(R.drawable.widget_grain))) {}
             Box(GlanceModifier.fillMaxSize().padding(16.dp)) {
-                TendText(Copy.NEW_THOUGHT, WidgetText.Large, WidgetColors.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(GlanceModifier.width(2.dp).height(22.dp).background(ImageProvider(R.drawable.widget_cursor))) {}
+                    Spacer(GlanceModifier.width(6.dp))
+                    TendText(Copy.NEW_THOUGHT, WidgetText.Large, WidgetColors.onSurfaceVariant)
+                }
             }
             Box(GlanceModifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomEnd) {
                 Box(GlanceModifier.size(40.dp).background(ImageProvider(R.drawable.widget_disc_secondary)), contentAlignment = Alignment.Center) {
@@ -112,3 +101,9 @@ fun CaptureContent(depth: Int) {
     }
 }
 
+@Composable
+private fun Card(drawable: Int, inset: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp) {
+    Box(GlanceModifier.fillMaxSize().padding(start = inset, end = inset)) {
+        Box(GlanceModifier.fillMaxWidth().height(height).cornerRadius(24.dp).background(ImageProvider(drawable))) {}
+    }
+}

@@ -130,6 +130,12 @@ Decisions to review:
 4. **Widget backgrounds and circles are shape drawables**, so they stay round even where outline clipping isn't available.
 5. **Haptics are unchanged.** Widgets add none beyond the launcher's, as the build plan says. Saving in the capture window is a Confirm.
 
+### Revised after Jake's first look
+
+- **The capture stack now reads as a stack of cards.** Two cards always peek out behind the top one, stepping back in tone (light: white, then pale green, then green; dark: three greens, each card with a fine edge so it shows on a dark wallpaper). Because there are always two, the stack never hints at how many thoughts are waiting. This replaces "up to two cards, by how many are saved". The top card has a cursor before "New thought", so it reads as a place to write.
+- **The capture window is the stack, enlarged.** You write on the top card. On save, "Saved. It's in the app for your Sennight." shows, then your card sinks into the stack and a fresh blank card drops on top before the window closes.
+- **Thoughts can be edited and cleared before Sennight.** Tap a thought on Week to edit it in the same card, or tap Clear. Clearing shows "Cleared" with Undo. A cleared thought is marked, not deleted, like everything else in Tend.
+
 Still needs the Pixel:
 
 - Placing each widget, and resizing Next up to 4×2

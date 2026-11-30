@@ -1,6 +1,26 @@
 package com.norgrove.tend.week
 
 import androidx.compose.foundation.layout.Box
+import com.norgrove.tend.design.rememberTendHaptics
+import com.norgrove.tend.design.TendMotion
+import com.norgrove.tend.design.Tend
+import com.norgrove.tend.design.grain
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.foundation.background
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -50,9 +70,9 @@ class WeekViewModel @Inject constructor(repo: TendRepository, clock: Clock) : Vi
 }
 
 @Composable
-fun WeekRoute(padding: PaddingValues, onEdit: (ThoughtUi) -> Unit, vm: WeekViewModel = hiltViewModel()) {
+fun WeekRoute(padding: PaddingValues, onEdit: (ThoughtUi) -> Unit, onClear: (ThoughtUi) -> Unit, vm: WeekViewModel = hiltViewModel()) {
     val thoughts by vm.thoughts.collectAsStateWithLifecycle()
-    WeekContent(thoughts, padding, onEdit)
+    WeekContent(thoughts, padding, onEdit, onClear)
 }
 
 /**
@@ -60,7 +80,12 @@ fun WeekRoute(padding: PaddingValues, onEdit: (ThoughtUi) -> Unit, vm: WeekViewM
  * first, with no counts. The section is hidden when there are none.
  */
 @Composable
-fun WeekContent(thoughts: List<ThoughtUi>, padding: PaddingValues, onEdit: (ThoughtUi) -> Unit = {}) {
+fun WeekContent(
+    thoughts: List<ThoughtUi>,
+    padding: PaddingValues,
+    onEdit: (ThoughtUi) -> Unit = {},
+    onClear: (ThoughtUi) -> Unit = {},
+) {
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(
             Modifier
@@ -77,12 +102,76 @@ fun WeekContent(thoughts: List<ThoughtUi>, padding: PaddingValues, onEdit: (Thou
                 SectionHeading(Copy.WAITING_FOR_SENNIGHT, inset = true)
                 GroupedList {
                     thoughts.forEachIndexed { i, t ->
-                        if (i > 0) GroupedDivider()
-                        // Tap to edit or clear it before Sennight.
-                        GroupedRow(t.text, detail = t.saved, onClick = { onEdit(t) }, trailing = null)
+                        key(t.id) { ThoughtRow(t, divider = i > 0, onEdit = onEdit, onClear = onClear) }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * A waiting thought. Tap to edit it; swipe it towards the left to clear it. A quiet "Clear"
+ * shows behind as it slides, one light tick marks the point of no return, and the row closes
+ * up before the thought is cleared, with Undo.
+ */
+@Composable
+private fun ThoughtRow(t: ThoughtUi, divider: Boolean, onEdit: (ThoughtUi) -> Unit, onClear: (ThoughtUi) -> Unit) {
+    val haptics = rememberTendHaptics()
+    val visible = remember { MutableTransitionState(true) }
+    val swipe = rememberSwipeToDismissBoxState()
+    LaunchedEffect(swipe.targetValue) {
+        if (swipe.targetValue == SwipeToDismissBoxValue.EndToStart) haptics.lightTick()
+    }
+    // Once the row has closed up, the thought is cleared.
+    LaunchedEffect(visible.isIdle, visible.currentState) {
+        if (visible.isIdle && !visible.currentState) onClear(t)
+    }
+    AnimatedVisibility(
+        visibleState = visible,
+        exit = shrinkVertically(TendMotion.spatial()) + fadeOut(TendMotion.fastEffects()),
+    ) {
+        Column {
+            if (divider) GroupedDivider()
+            SwipeToDismissBox(
+                state = swipe,
+                enableDismissFromStartToEnd = false,
+                onDismiss = { visible.targetState = false },
+                backgroundContent = { ClearBehind(swipe.progress, swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) },
+                modifier = Modifier.semantics {
+                    customActions = listOf(CustomAccessibilityAction(Copy.CLEAR) { visible.targetState = false; true })
+                },
+            ) {
+                // The row keeps its own surface, so it slides over the "Clear" behind it.
+                Box(Modifier.background(Tend.surfaces.rowToDo).grain()) {
+                    GroupedRow(t.text, detail = t.saved, onClick = { onEdit(t) }, trailing = null)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClearBehind(progress: Float, active: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val p = if (active) progress.coerceIn(0f, 1f) else 0f
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(colors.secondaryContainer)
+            .padding(end = 24.dp),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Text(
+            Copy.CLEAR,
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.onSecondaryContainer,
+            modifier = Modifier.graphicsLayer {
+                alpha = (p * 2.5f).coerceIn(0f, 1f)
+                val s = 0.9f + 0.1f * (p * 2f).coerceIn(0f, 1f)
+                scaleX = s
+                scaleY = s
+            },
+        )
     }
 }

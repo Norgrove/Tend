@@ -73,7 +73,7 @@ fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit, capture
         ) { t ->
             when (t) {
                 0 -> TodayRoute(onOpenSettings = onOpenSettings, onChangeCue = onEditAnchor, contentPadding = padding)
-                1 -> WeekRoute(padding, onEdit = { capture.startEdit(it.id, it.text) })
+                1 -> WeekRoute(padding, onEdit = { capture.startEdit(it.id, it.text) }, onClear = { capture.clear(it.id) })
                 else -> ComingSoon("Projects", "Coming soon: your bigger goals", padding)
             }
         }

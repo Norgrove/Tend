@@ -135,6 +135,7 @@ Decisions to review:
 - **The capture stack now reads as a stack of cards.** Two cards always peek out behind the top one, stepping back in tone (light: white, then pale green, then green; dark: three greens, each card with a fine edge so it shows on a dark wallpaper). Because there are always two, the stack never hints at how many thoughts are waiting. This replaces "up to two cards, by how many are saved". The top card has a cursor before "New thought", so it reads as a place to write.
 - **The capture window is the stack, enlarged.** You write on the top card. On save, "Saved. It's in the app for your Sennight." shows, then your card sinks into the stack and a fresh blank card drops on top before the window closes.
 - **Thoughts can be edited and cleared before Sennight.** Tap a thought on Week to edit it in the same card, or tap Clear. Clearing shows "Cleared" with Undo. A cleared thought is marked, not deleted, like everything else in Tend.
+- **Swipe to clear.** Swipe a thought towards the left: a quiet "Clear" shows behind it (the soft secondary colour, never red), one light tick marks the point of no return, and the row closes up before the thought is cleared, with Undo. TalkBack gets a "Clear" action on each thought.
 
 Still needs the Pixel:
 

@@ -88,6 +88,12 @@ class CaptureViewModel @Inject constructor(private val repo: TendRepository) : V
         viewModelScope.launch { repo.clearThought(id) }
     }
 
+    /** Clears a thought from Week (a swipe), with Undo. */
+    fun clear(id: Long) {
+        cleared = id
+        viewModelScope.launch { repo.clearThought(id) }
+    }
+
     fun undoClear() {
         val id = cleared ?: return
         cleared = null

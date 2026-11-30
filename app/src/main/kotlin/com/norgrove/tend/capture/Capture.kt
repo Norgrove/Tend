@@ -8,6 +8,8 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +32,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -71,20 +74,51 @@ fun CaptureLayer(
     onSave: () -> Boolean,
     buttonBottom: Dp,
     modifier: Modifier = Modifier,
+    editing: Boolean = false,
+    edit: TextFieldState? = null,
+    onEditSave: () -> Boolean = { false },
+    onEditClear: () -> Unit = {},
+    onEditClose: () -> Unit = {},
 ) {
     val haptics = rememberTendHaptics()
     BackHandler(enabled = open, onBack = onClose)
+    BackHandler(enabled = editing, onBack = onEditClose)
     Box(modifier.fillMaxSize()) {
-        AnimatedVisibility(open, enter = fadeIn(TendMotion.effects()), exit = fadeOut(TendMotion.fastEffects())) {
+        AnimatedVisibility(open || editing, enter = fadeIn(TendMotion.effects()), exit = fadeOut(TendMotion.fastEffects())) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.32f))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = if (editing) onEditClose else onClose)
                     .semantics { contentDescription = "Close" },
             )
         }
-        SharedTransitionLayout(Modifier.align(Alignment.BottomCenter)) {
+        // Editing a saved thought: the same card, rising from the bottom, with Clear beside Save.
+        if (edit != null) {
+            AnimatedVisibility(
+                editing,
+                enter = fadeIn(TendMotion.effects()) + slideInVertically(TendMotion.spatial()) { it / 2 },
+                exit = fadeOut(TendMotion.fastEffects()) + slideOutVertically(TendMotion.spatial()) { it / 3 },
+                modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = ContentMaxWidth).imePadding(),
+            ) {
+                CaptureCard(
+                    draft = edit,
+                    placeholder = Copy.NEW_THOUGHT,
+                    saveLabel = Copy.SAVE,
+                    onSave = {},
+                    footer = {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { haptics.lightTick(); onEditClear() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(Copy.CLEAR, style = MaterialTheme.typography.labelLarge)
+                            }
+                            TendButton(Copy.SAVE, { if (onEditSave()) haptics.confirm() }, enabled = edit.text.isNotBlank())
+                        }
+                    },
+                )
+            }
+        }
+        // The capture button steps aside while a saved thought is being edited.
+        if (!editing) SharedTransitionLayout(Modifier.align(Alignment.BottomCenter)) {
             val spatial = TendMotion.spatial<androidx.compose.ui.geometry.Rect>()
             val effects = TendMotion.effects<Float>()
             val fast = TendMotion.fastEffects<Float>()

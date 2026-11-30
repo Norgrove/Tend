@@ -148,6 +148,23 @@ class TendRepository @Inject constructor(
         return true
     }
 
+    /** Edits a waiting thought. Blank text changes nothing. */
+    suspend fun editThought(id: Long, text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return false
+        dao.updateThoughtText(id, t)
+        return true
+    }
+
+    /** Clears a thought: it leaves Week and Sennight, but isn't deleted, so Undo can bring it back. */
+    suspend fun clearThought(id: Long) = dao.setThoughtTurnedInto(id, THOUGHT_CLEARED)
+
+    suspend fun restoreThought(id: Long) = dao.setThoughtTurnedInto(id, null)
+
+    companion object {
+        const val THOUGHT_CLEARED = "cleared"
+    }
+
     // The wake ramp
 
     suspend fun evaluateRampIfDue(): WakeRamp.Decision? {

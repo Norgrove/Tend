@@ -73,6 +73,12 @@ interface TendDao {
     @Query("SELECT * FROM Thought WHERE turnedInto IS NULL ORDER BY created DESC, id DESC")
     fun waitingThoughts(): Flow<List<Thought>>
 
+    @Query("UPDATE Thought SET text = :text WHERE id = :id")
+    suspend fun updateThoughtText(id: Long, text: String)
+
+    @Query("UPDATE Thought SET turnedInto = :turnedInto WHERE id = :id")
+    suspend fun setThoughtTurnedInto(id: Long, turnedInto: String?)
+
     @Query("SELECT COUNT(*) FROM Thought WHERE turnedInto IS NULL")
     suspend fun waitingThoughtCount(): Int
 

@@ -198,6 +198,10 @@ object Copy {
     const val SAVE_THOUGHT = "Save thought"
     const val THOUGHT_SAVED = "Saved. It's in the app for your Sennight."
     const val WAITING_FOR_SENNIGHT = "Waiting for your Sennight"
+    const val SAVE = "Save"
+    const val CLEAR = "Clear"
+    const val CLEARED = "Cleared"
+    const val UNDO = "Undo"
 
     /** When a thought was saved: "Today, 9:02", "Yesterday", "Tuesday", "3 December". */
     fun savedWhen(at: java.time.LocalDateTime, now: java.time.LocalDateTime): String {

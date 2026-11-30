@@ -39,6 +39,13 @@ import com.norgrove.tend.today.TodayRoute
 import com.norgrove.tend.capture.CaptureLayer
 import com.norgrove.tend.capture.CaptureViewModel
 import com.norgrove.tend.week.WeekRoute
+import com.norgrove.tend.rules.Copy
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
 private fun tabs(weekDot: Boolean) = listOf(
@@ -66,7 +73,7 @@ fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit, capture
         ) { t ->
             when (t) {
                 0 -> TodayRoute(onOpenSettings = onOpenSettings, onChangeCue = onEditAnchor, contentPadding = padding)
-                1 -> WeekRoute(padding)
+                1 -> WeekRoute(padding, onEdit = { capture.startEdit(it.id, it.text) })
                 else -> ComingSoon("Projects", "Coming soon: your bigger goals", padding)
             }
         }
@@ -83,8 +90,22 @@ fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit, capture
                 onClose = capture::close,
                 onSave = capture::save,
                 buttonBottom = 80.dp + bottomInset + 16.dp,
+                editing = capture.editing != null,
+                edit = capture.edit,
+                onEditSave = capture::saveEdit,
+                onEditClear = capture::clearEditing,
+                onEditClose = capture::stopEdit,
             )
         }
+        // "Cleared", with Undo, just above the nav bar.
+        val snackbars = remember { SnackbarHostState() }
+        LaunchedEffect(capture.cleared) {
+            if (capture.cleared != null) {
+                val result = snackbars.showSnackbar(Copy.CLEARED, actionLabel = Copy.UNDO, duration = SnackbarDuration.Short)
+                if (result == SnackbarResult.ActionPerformed) capture.undoClear() else capture.clearShown()
+            }
+        }
+        SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp + bottomInset + 8.dp))
     }
 }
 

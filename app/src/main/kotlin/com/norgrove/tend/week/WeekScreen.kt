@@ -50,9 +50,9 @@ class WeekViewModel @Inject constructor(repo: TendRepository, clock: Clock) : Vi
 }
 
 @Composable
-fun WeekRoute(padding: PaddingValues, vm: WeekViewModel = hiltViewModel()) {
+fun WeekRoute(padding: PaddingValues, onEdit: (ThoughtUi) -> Unit, vm: WeekViewModel = hiltViewModel()) {
     val thoughts by vm.thoughts.collectAsStateWithLifecycle()
-    WeekContent(thoughts, padding)
+    WeekContent(thoughts, padding, onEdit)
 }
 
 /**
@@ -60,7 +60,7 @@ fun WeekRoute(padding: PaddingValues, vm: WeekViewModel = hiltViewModel()) {
  * first, with no counts. The section is hidden when there are none.
  */
 @Composable
-fun WeekContent(thoughts: List<ThoughtUi>, padding: PaddingValues) {
+fun WeekContent(thoughts: List<ThoughtUi>, padding: PaddingValues, onEdit: (ThoughtUi) -> Unit = {}) {
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(
             Modifier
@@ -78,7 +78,8 @@ fun WeekContent(thoughts: List<ThoughtUi>, padding: PaddingValues) {
                 GroupedList {
                     thoughts.forEachIndexed { i, t ->
                         if (i > 0) GroupedDivider()
-                        GroupedRow(t.text, detail = t.saved)
+                        // Tap to edit or clear it before Sennight.
+                        GroupedRow(t.text, detail = t.saved, onClick = { onEdit(t) }, trailing = null)
                     }
                 }
             }

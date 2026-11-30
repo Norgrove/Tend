@@ -65,6 +65,20 @@ class BackupTest {
         assertEquals(listOf("Check when touch rugby restarts"), after.thoughts.map { it.text })
     }
 
+    @Test fun thoughtsCanBeEditedClearedAndRestored() = runTest {
+        val repo = TendRepository(db.dao(), clock)
+        repo.saveThought("Book a hiarcut")
+        val id = db.dao().allThoughts().single().id
+        assertEquals(true, repo.editThought(id, "Book a haircut"))
+        assertEquals(false, repo.editThought(id, "  "))
+        assertEquals("Book a haircut", db.dao().allThoughts().single().text)
+        repo.clearThought(id)
+        assertEquals(0, db.dao().waitingThoughtCount())
+        assertEquals(1, db.dao().allThoughts().size) // cleared, not deleted
+        repo.restoreThought(id)
+        assertEquals(1, db.dao().waitingThoughtCount())
+    }
+
     @Test fun versionOneFilesStillImport() = runTest {
         val v1 = """{"format":"tend","version":1,"profile":null,"ramp":null,"week":[],"anchors":[],"activity":[]}"""
         val e = Backup.decode(v1)

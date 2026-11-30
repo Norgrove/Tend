@@ -66,6 +66,14 @@ class CopyTest {
         assertEquals("12:40", Copy.doneDetail(gym, LocalTime.of(12, 40), smallest = false))
     }
 
+    @Test fun widgetLines() {
+        assertEquals("10 minutes counts", Copy.widgetLine(gym))
+        assertEquals("One page counts", Copy.widgetLine(read))
+        assertEquals("Phone away.", Copy.widgetLine(windDown))
+        assertEquals("Tomorrow · 12:30", Copy.tomorrowLabel(gym))
+        assertEquals("Tomorrow", Copy.tomorrowLabel(read))
+    }
+
     @Test fun whenAThoughtWasSaved() {
         val now = Fixtures.thursday.atTime(18, 0)
         assertEquals("Today, 9:02", Copy.savedWhen(Fixtures.thursday.atTime(9, 2), now))

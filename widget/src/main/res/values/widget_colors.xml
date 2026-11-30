@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget colours, from design-system/tokens.json. -->
+<resources>
+    <color name="widget_primary">#43614D</color>
+    <color name="widget_on_primary">#FFFFFF</color>
+    <color name="widget_primary_container">#D8E3CC</color>
+    <color name="widget_on_primary_container">#203026</color>
+    <color name="widget_surface_lowest">#FFFFFF</color>
+    <color name="widget_surface_high">#ECF1E5</color>
+    <color name="widget_on_surface">#0F1713</color>
+    <color name="widget_on_surface_variant">#525C55</color>
+    <color name="widget_disc_empty">#D9DDD3</color>
+    <color name="widget_secondary_container">#D9DDD3</color>
+    <color name="widget_on_secondary_container">#282F2A</color>
+    <color name="widget_tertiary">#90582E</color>
+    <color name="widget_on_tertiary">#FFFFFF</color>
+    <color name="widget_flower_petals">#43614D</color>
+    <color name="widget_flower_centre">#BC7944</color>
+</resources>

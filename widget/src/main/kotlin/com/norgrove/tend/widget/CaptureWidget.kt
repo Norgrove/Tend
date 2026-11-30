@@ -1,0 +1,114 @@
+package com.norgrove.tend.widget
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.dp
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
+import com.norgrove.tend.rules.Copy
+import kotlinx.coroutines.flow.map
+
+/**
+ * The capture stack. The top card is always blank; tapping it opens the capture window with
+ * the keyboard up, since widgets can't take text. Saved thoughts show only as depth behind it,
+ * up to two cards, never as a count or a preview.
+ */
+class CaptureWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Exact
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val repo = context.widgetEntry().repository()
+        val first = repo.waitingThoughtCount()
+        provideContent {
+            val waiting by remember { repo.waitingThoughts().map { it.size } }.collectAsState(first)
+            CaptureContent(WidgetStates.depth(waiting))
+        }
+    }
+
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        provideContent { CaptureContent(depth = 2) }
+    }
+}
+
+class CaptureWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CaptureWidget()
+}
+
+@Composable
+fun CaptureContent(depth: Int) {
+    val context = LocalContext.current
+    val size = LocalSize.current
+    val open = actionStartActivity(
+        Intent(context, CaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+    )
+    val step = 8.dp
+    Box(
+        GlanceModifier.fillMaxSize().clickable(open).semantics { contentDescription = Copy.NEW_THOUGHT },
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        // The cards behind, deepest first: shapes only.
+        for (k in depth downTo 1) {
+            val inset = 12.dp * k
+            Box(GlanceModifier.fillMaxSize().padding(start = inset, end = inset)) {
+                Box(
+                    GlanceModifier
+                        .fillMaxWidth()
+                        .height(size.height - step * (depth - k))
+                        .cornerRadius(28.dp)
+                        .background(ImageProvider(R.drawable.widget_bg_surface_high)),
+                ) {}
+            }
+        }
+        Box(
+            GlanceModifier
+                .fillMaxWidth()
+                .height(size.height - step * depth)
+                .cornerRadius(28.dp)
+                .background(ImageProvider(R.drawable.widget_bg_surface)),
+        ) {
+            Box(GlanceModifier.fillMaxSize().cornerRadius(28.dp).background(ImageProvider(R.drawable.widget_grain))) {}
+            Box(GlanceModifier.fillMaxSize().padding(16.dp)) {
+                TendText(Copy.NEW_THOUGHT, WidgetText.Large, WidgetColors.onSurfaceVariant)
+            }
+            Box(GlanceModifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomEnd) {
+                Box(GlanceModifier.size(40.dp).background(ImageProvider(R.drawable.widget_disc_secondary)), contentAlignment = Alignment.Center) {
+                    Image(
+                        ImageProvider(R.drawable.widget_ic_capture), null, GlanceModifier.size(20.dp),
+                        colorFilter = ColorFilter.tint(WidgetColors.onSecondaryContainer.provider),
+                    )
+                }
+            }
+        }
+    }
+}
+

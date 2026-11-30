@@ -111,6 +111,16 @@ object Copy {
     fun heroLine(a: AnchorSpec): String =
         listOfNotNull(Cues.spoken(a.cue)?.let { "$it." }, smallestPhrase(a.smallest)).joinToString(" ")
 
+    /** The Next up widget's line, short enough for a small widget: "10 minutes counts", "Phone away." */
+    fun widgetLine(a: AnchorSpec): String = when {
+        a.smallest.isBlank() -> Cues.short(a.cue)
+        isQuantity(a.smallest) -> "${a.smallest.trim()} counts"
+        else -> a.smallest.trim().replaceFirstChar(Char::uppercase).trimEnd('.') + "."
+    }
+
+    /** The Next up widget once today is done: tomorrow's first anchor. */
+    fun tomorrowLabel(a: AnchorSpec): String = a.cueTime?.let { "Tomorrow · ${time(it)}" } ?: "Tomorrow"
+
     /** The nudge: "Gym after lunch. Ten minutes still counts." */
     fun nudgeLine(a: AnchorSpec): String {
         val time = Cues.timeOf(a.cue)

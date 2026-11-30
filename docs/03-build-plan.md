@@ -98,8 +98,8 @@ Each interaction pairs one motion with at most one haptic. Celebration is small 
 | --- | --- | --- |
 | Tick a row done | The ring fills from the centre with one expressive bounce, then the tick draws itself in. The row fades from white to the soft grey and its outline fades out. | Confirm |
 | Untick | The same in reverse, at effects speed, with no bounce. | Toggle off |
-| Done on the hero | The button's corners tighten on press. Then the current anchor lifts away (12dp up, fading) and the next one rises into its place. | Confirm |
-| Last anchor of the day | Today's disc in the week strip fills and gives one small pop (1.0 → 1.1 → 1.0). | A second, softer tick 120ms after Confirm |
+| Done on the hero | The button's corners tighten on press, then it gathers into a ring at the card's right edge (one expressive bounce) and the tick draws in; the cue and second button step back and the label reads "Done · 9:02". After a short beat the card folds down into the anchor's row and the tick drops into the row's ring, landing with one small bounce. At the same time the next anchor's row lifts out of the list into the hero, and its empty ring opens out into the new Done button. Unticking a row above the hero plays it in reverse. Today's disc grows an arc for each Done until the day fills. | Confirm |
+| Last anchor of the day | When the tick lands, today's disc in the week strip fills and gives one small pop (1.0 → 1.1 → 1.0), and "All done for today" rises into the hero. | A second, softer tick 120ms after the landing |
 | Ten-minute version | The cue cross-fades to "Ten minutes. Still counts." Nothing else moves. | Light tick |
 | Long-press a row | The row eases down to 98%, then the options sheet rises from the bottom. | Long press |
 | Comeback | The orange card opens to full height, and the flower's petals bloom one after another, 40ms apart. Today's disc becomes the heart. It fades away the next time you open the app. | Confirm, then a soft double tick |

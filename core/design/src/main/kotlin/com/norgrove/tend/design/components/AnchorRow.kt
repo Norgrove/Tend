@@ -66,7 +66,24 @@ fun AnchorRow(
     /** Replaces the ring, for rows that are neither to-do nor done (a rest day, a swap). */
     restingIcon: ImageVector? = null,
     longPressLabel: String = "Options",
+    /** The words alone, with no surface, edge or ring: for the handover's flying copies. */
+    bare: Boolean = false,
+    /** Lets Today hide the ring while a tick is still landing in it. */
+    ringModifier: Modifier = Modifier,
 ) {
+    if (bare) {
+        Row(
+            modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(detail, style = MaterialTheme.typography.bodyMedium.tabular(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Box(Modifier.size(48.dp))
+        }
+        return
+    }
     val surfaces = Tend.surfaces
     val colors = MaterialTheme.colorScheme
     val effects = TendMotion.effects<Color>()
@@ -146,6 +163,7 @@ fun AnchorRow(
                 ringColor = colors.outline,
                 fillColor = colors.primary,
                 tickColor = colors.onPrimary,
+                modifier = ringModifier,
             )
         }
     }

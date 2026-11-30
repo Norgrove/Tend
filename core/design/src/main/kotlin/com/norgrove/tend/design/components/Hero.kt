@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -33,7 +36,13 @@ import com.norgrove.tend.design.grain
 import com.norgrove.tend.design.tabular
 import com.norgrove.tend.design.tokens.TendRadius
 
-/** The Next up hero: the green card at the top of Today. */
+/**
+ * The Next up hero: the green card at the top of Today.
+ *
+ * [stepBack] is the beat after Done: the cue and the second button step back so the card reads
+ * as just its name and a tick. [surface] false draws the content alone, for the handover's
+ * flying copies. [doneModifier] lets Today find and hide the Done button while it becomes a tick.
+ */
 @Composable
 fun HeroCard(
     label: String,
@@ -43,10 +52,18 @@ fun HeroCard(
     onDone: () -> Unit,
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
+    stepBack: Boolean = false,
+    surface: Boolean = true,
+    doneModifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    HeroSurface(modifier) {
-        Overline(label, color = colors.onPrimaryContainer)
+    val back by animateFloatAsState(if (stepBack) 0f else 1f, TendMotion.fastEffects(), label = "stepBack")
+    HeroSurface(modifier, surface = surface) {
+        val labelIn = fadeIn(TendMotion.effects())
+        val labelOut = fadeOut(TendMotion.fastEffects())
+        AnimatedContent(targetState = label, transitionSpec = { labelIn togetherWith labelOut }, label = "heroLabel") {
+            Overline(it, color = colors.onPrimaryContainer)
+        }
         SerifTitle(title, Modifier.padding(top = 4.dp), color = colors.onPrimaryContainer)
         val fadeIn = fadeIn(TendMotion.effects())
         val fadeOut = fadeOut(TendMotion.fastEffects())
@@ -54,15 +71,19 @@ fun HeroCard(
             targetState = line,
             transitionSpec = { fadeIn togetherWith fadeOut },
             label = "heroLine",
+            modifier = Modifier.graphicsLayer { alpha = back },
         ) {
             Text(it, style = MaterialTheme.typography.bodyMedium.tabular(), color = colors.onPrimaryContainer)
         }
         Spacer(Modifier.height(16.dp))
         HeroButtons(
-            done = { m -> TendButton("Done", onDone, m, icon = TendIcons.Check) },
+            done = { m -> TendButton("Done", onDone, m.then(doneModifier), icon = TendIcons.Check) },
             secondary = secondary?.let {
                 { m: Modifier ->
-                    TendOutlinedButton(it, onSecondary, m, contentColor = colors.onPrimaryContainer, outline = colors.outline)
+                    TendOutlinedButton(
+                        it, onSecondary, m.graphicsLayer { alpha = back },
+                        contentColor = colors.onPrimaryContainer, outline = colors.outline,
+                    )
                 }
             },
             secondaryLabel = secondary,
@@ -109,23 +130,21 @@ private fun HeroButtons(
 
 /** "All done for today": quiet, with no button. */
 @Composable
-fun AllDoneCard(title: String, line: String, modifier: Modifier = Modifier) {
+fun AllDoneCard(title: String, line: String, modifier: Modifier = Modifier, surface: Boolean = true) {
     val colors = MaterialTheme.colorScheme
-    HeroSurface(modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+    HeroSurface(modifier.semantics { liveRegion = LiveRegionMode.Polite }, surface = surface) {
         SerifTitle(title, style = MaterialTheme.typography.headlineSmall, color = colors.onPrimaryContainer)
         Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
     }
 }
 
 @Composable
-fun HeroSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun HeroSurface(modifier: Modifier = Modifier, surface: Boolean = true, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(TendRadius.cornerExtraLarge)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .grain()
+            .then(if (surface) Modifier.clip(shape).background(MaterialTheme.colorScheme.primaryContainer).grain() else Modifier)
             .semantics(mergeDescendants = false) { paneTitle = "Next up" }
             .padding(16.dp),
     ) { content() }

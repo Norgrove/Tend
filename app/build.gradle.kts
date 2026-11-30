@@ -41,7 +41,11 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.maxHeapSize = "4g" }
+            all {
+                it.maxHeapSize = "4g"
+                // ./gradlew :app:recordRoborazziDebug -Ptend.film writes every handover frame to build/film.
+                it.systemProperty("tend.film", if (project.hasProperty("tend.film")) "true" else "false")
+            }
         }
     }
 }

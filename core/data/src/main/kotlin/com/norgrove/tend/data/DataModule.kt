@@ -18,7 +18,9 @@ object DataModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): TendDatabase =
-        Room.databaseBuilder(context, TendDatabase::class.java, TendDatabase.NAME).build()
+        Room.databaseBuilder(context, TendDatabase::class.java, TendDatabase.NAME)
+            .addMigrations(*TendDatabase.MIGRATIONS)
+            .build()
 
     @Provides
     fun dao(db: TendDatabase): TendDao = db.dao()

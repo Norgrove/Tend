@@ -65,6 +65,22 @@ interface TendDao {
 
     @Upsert suspend fun upsertProfile(profile: Profile)
 
+    @Insert suspend fun insertThought(thought: Thought): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertThoughts(thoughts: List<Thought>)
+
+    /** Thoughts waiting for Sennight, newest first. */
+    @Query("SELECT * FROM Thought WHERE turnedInto IS NULL ORDER BY created DESC, id DESC")
+    fun waitingThoughts(): Flow<List<Thought>>
+
+    @Query("SELECT COUNT(*) FROM Thought WHERE turnedInto IS NULL")
+    suspend fun waitingThoughtCount(): Int
+
+    @Query("SELECT * FROM Thought ORDER BY created, id")
+    suspend fun allThoughts(): List<Thought>
+
+    @Query("DELETE FROM Thought") suspend fun clearThoughts()
+
     @Query("DELETE FROM Activity") suspend fun clearActivities()
     @Query("DELETE FROM Anchor") suspend fun clearAnchors()
     @Query("DELETE FROM DayPattern") suspend fun clearDayPatterns()
@@ -79,12 +95,14 @@ interface TendDao {
         days: List<DayPattern>,
         anchors: List<Anchor>,
         activities: List<Activity>,
+        thoughts: List<Thought>,
     ) {
-        clearActivities(); clearAnchors(); clearDayPatterns(); clearRamp(); clearProfile()
+        clearActivities(); clearAnchors(); clearDayPatterns(); clearRamp(); clearProfile(); clearThoughts()
         profile?.let { upsertProfile(it) }
         ramp?.let { upsertRamp(it) }
         upsertDayPatterns(days)
         upsertAnchors(anchors)
         insertActivities(activities)
+        insertThoughts(thoughts)
     }
 }

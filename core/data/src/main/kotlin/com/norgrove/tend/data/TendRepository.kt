@@ -134,6 +134,20 @@ class TendRepository @Inject constructor(
 
     private suspend fun log(a: Activity): Long = dao.insertActivity(a)
 
+    // Thoughts
+
+    fun waitingThoughts(): Flow<List<com.norgrove.tend.data.db.Thought>> = dao.waitingThoughts()
+
+    suspend fun waitingThoughtCount(): Int = dao.waitingThoughtCount()
+
+    /** Saves a capture. Blank text saves nothing and returns false. */
+    suspend fun saveThought(text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return false
+        dao.insertThought(com.norgrove.tend.data.db.Thought(text = t, created = now()))
+        return true
+    }
+
     // The wake ramp
 
     suspend fun evaluateRampIfDue(): WakeRamp.Decision? {

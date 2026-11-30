@@ -47,9 +47,10 @@ fun GroupedList(modifier: Modifier = Modifier, content: @Composable ColumnScope.
     )
 }
 
+/** A hairline between rows, running the full width of the grouped list. */
 @Composable
 fun GroupedDivider() {
-    HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 1.dp, color = Tend.surfaces.rowToDoEdge)
+    HorizontalDivider(thickness = 1.dp, color = Tend.surfaces.rowToDoEdge)
 }
 
 /** A row inside a grouped list. */

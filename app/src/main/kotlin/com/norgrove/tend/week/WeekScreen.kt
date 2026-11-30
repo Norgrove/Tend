@@ -155,10 +155,11 @@ private fun ThoughtRow(t: ThoughtUi, divider: Boolean, onEdit: (ThoughtUi) -> Un
 private fun ClearBehind(progress: Float, active: Boolean) {
     val colors = MaterialTheme.colorScheme
     val p = if (active) progress.coerceIn(0f, 1f) else 0f
+    // "Clear" exists only while the row is moving left, so nothing shows at rest or the other way.
     Box(
         Modifier
             .fillMaxSize()
-            .background(colors.secondaryContainer)
+            .background(if (active && progress > 0f) colors.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
             .padding(end = 24.dp),
         contentAlignment = Alignment.CenterEnd,
     ) {

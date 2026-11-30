@@ -38,6 +38,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -188,6 +191,15 @@ private fun LiftWindow(source: Rect, onSave: suspend (String) -> Boolean, onClos
         busy = false
     }
 
+    // The real widget now sits exactly under what's drawn. Android plays its own close animation on
+    // the window whatever the app asks, so the window empties first and that animation shows nothing.
+    var handedOver by remember { mutableStateOf(false) }
+    suspend fun handOver() {
+        handedOver = true
+        repeat(3) { withFrameNanos { } }
+        onClose()
+    }
+
     fun putBack(withThought: String?) = scope.launch {
         if (busy) return@launch
         busy = true
@@ -196,10 +208,12 @@ private fun LiftWindow(source: Rect, onSave: suspend (String) -> Boolean, onClos
         launch { scrim.animateTo(0f, effects) }
         launch { content.animateTo(0f, fastEffects) }
         if (withThought != null) {
+            // The thought stays on the card all the way home: the editor's words hand over to it at once.
             note = withThought
-            launch { delay(140); noteAlpha.animateTo(1f, effects) }
-            lift.animateTo(0f, spatial)
-            // It tucks under the stack, taking the second place, as a fresh card lands on top.
+            launch { noteAlpha.animateTo(1f, fastEffects) }
+            launch { lift.animateTo(0f, spatial) }
+            // As it arrives (not after it settles), it tucks under the stack and a fresh card lands on top.
+            snapshotFlow { lift.value }.first { it < 0.08f }
             launch { tuck.animateTo(1f, spatial) }
             delay(40)
             drop.animateTo(1f, spatial)
@@ -207,8 +221,10 @@ private fun LiftWindow(source: Rect, onSave: suspend (String) -> Boolean, onClos
             launch { delay(120); face.animateTo(1f, effects) }
             lift.animateTo(0f, spatial)
         }
-        onClose()
+        handOver()
     }
+
+    BackHandler { putBack(null) }
 
     BackHandler { putBack(null) }
 
@@ -217,6 +233,7 @@ private fun LiftWindow(source: Rect, onSave: suspend (String) -> Boolean, onClos
         Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootOnScreen = it.positionOnScreen() }
+            .graphicsLayer { alpha = if (handedOver) 0f else 1f }
             .background(Color.Black.copy(alpha = 0.32f * scrim.value))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { putBack(null) },
     ) {
@@ -385,6 +402,7 @@ private fun StackWindow(onSave: suspend (String) -> Boolean, onClose: () -> Unit
         focusManager.clearFocus()
         keyboard?.hide()
         leave.animateTo(1f, fastEffects)
+        repeat(3) { withFrameNanos { } }
         onClose()
     }
     BackHandler { close() }

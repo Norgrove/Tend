@@ -38,6 +38,10 @@ import com.norgrove.tend.design.components.NavItem
 import com.norgrove.tend.design.TendIcons
 import com.norgrove.tend.design.tokens.TendRadius
 import com.norgrove.tend.habit.HabitContent
+import com.norgrove.tend.capture.CaptureLayer
+import com.norgrove.tend.week.ThoughtUi
+import com.norgrove.tend.week.WeekContent
+import androidx.compose.foundation.text.input.TextFieldState
 import com.norgrove.tend.habit.HabitViewModel
 import com.norgrove.tend.settings.SettingsContent
 import com.norgrove.tend.settings.SettingsUi
@@ -105,6 +109,7 @@ class ScreenshotTest(private val mode: Mode) {
         TendPage {
             TodayContent(ui, TodayActions.None, androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp))
             TendNavBar(tabs, 0, {}, Modifier.align(Alignment.BottomCenter))
+            CaptureLayer(open = false, draft = TextFieldState(), onOpen = {}, onClose = {}, onSave = { false }, buttonBottom = 96.dp)
         }
     }
 
@@ -156,6 +161,28 @@ class ScreenshotTest(private val mode: Mode) {
             step = it
             compose.waitForIdle()
             capture("FirstRun-$it")
+        }
+    }
+
+    @Test fun week() = shootAll("Week") {
+        TendPage {
+            WeekContent(
+                listOf(
+                    ThoughtUi(3, "Check when touch rugby restarts", "Today, 9:02"),
+                    ThoughtUi(2, "Book a haircut", "Yesterday"),
+                    ThoughtUi(1, "Look up the provisional licence form", "Monday"),
+                ),
+                androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp),
+            )
+            TendNavBar(tabs, 1, {}, Modifier.align(Alignment.BottomCenter))
+            CaptureLayer(open = false, draft = TextFieldState(), onOpen = {}, onClose = {}, onSave = { false }, buttonBottom = 96.dp)
+        }
+    }
+
+    @Test fun capture() = shootAll("Capture") {
+        TendPage {
+            Today(TodayFixtures.morning)
+            CaptureLayer(open = true, draft = TextFieldState("Check when touch rugby restarts"), onOpen = {}, onClose = {}, onSave = { true }, buttonBottom = 96.dp)
         }
     }
 

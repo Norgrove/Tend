@@ -66,9 +66,17 @@ class CopyTest {
         assertEquals("12:40", Copy.doneDetail(gym, LocalTime.of(12, 40), smallest = false))
     }
 
+    @Test fun whenAThoughtWasSaved() {
+        val now = Fixtures.thursday.atTime(18, 0)
+        assertEquals("Today, 9:02", Copy.savedWhen(Fixtures.thursday.atTime(9, 2), now))
+        assertEquals("Yesterday", Copy.savedWhen(now.minusDays(1), now))
+        assertEquals("Monday", Copy.savedWhen(now.minusDays(3), now))
+        assertEquals("26 November", Copy.savedWhen(now.minusDays(7), now))
+    }
+
     @Test fun noShamingWordsAnywhere() {
         val banned = listOf("streak", "missed", "failed", "skip", "lazy", "crush", "grind", "beast", "discipline")
-        val all = Copy.wakeAsides + listOf(Copy.heroLine(gym), Copy.ALL_DONE, Copy.COMEBACK_TITLE, Copy.COMEBACK_LINE)
+        val all = Copy.wakeAsides + listOf(Copy.heroLine(gym), Copy.ALL_DONE, Copy.COMEBACK_TITLE, Copy.COMEBACK_LINE, Copy.THOUGHT_SAVED, Copy.WAITING_FOR_SENNIGHT)
         all.forEach { line -> banned.forEach { assertTrue("$line contains $it", !line.lowercase().contains(it)) } }
     }
 }

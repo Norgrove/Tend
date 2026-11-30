@@ -30,7 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -41,7 +46,13 @@ import com.norgrove.tend.design.Tend
 import com.norgrove.tend.design.TendMotion
 
 @Immutable
-data class NavItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
+data class NavItem(
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    /** A small dot, shown once, to say something went here (a saved thought on Week). */
+    val dot: Boolean = false,
+)
 
 /**
  * The navigation bar. The indicator pill stretches across to the new tab (its leading edge
@@ -85,6 +96,7 @@ fun TendNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, mod
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .semantics { if (item.dot) stateDescription = "New thought saved here" }
                             .selectable(
                                 selected = isSelected,
                                 onClick = { onSelect(i) },
@@ -100,6 +112,17 @@ fun TendNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit, mod
                         Box(Modifier.size(width = 64.dp, height = 32.dp), contentAlignment = Alignment.Center) {
                             Crossfade(isSelected, animationSpec = TendMotion.effects(), label = "navIcon") { on ->
                                 Icon(if (on) item.selectedIcon else item.icon, contentDescription = null, tint = tint)
+                            }
+                            val dot by animateFloatAsState(if (item.dot) 1f else 0f, TendMotion.celebrate(), label = "navDot")
+                            if (dot > 0f) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .offset(x = 14.dp, y = 2.dp)
+                                        .size(8.dp)
+                                        .graphicsLayer { scaleX = dot; scaleY = dot; alpha = dot.coerceIn(0f, 1f) }
+                                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                                )
                             }
                         }
                         Text(

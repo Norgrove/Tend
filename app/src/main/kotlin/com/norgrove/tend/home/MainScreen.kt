@@ -36,16 +36,20 @@ import com.norgrove.tend.design.components.TendNavBar
 import com.norgrove.tend.design.components.TendPage
 import com.norgrove.tend.design.tokens.TendSpacing
 import com.norgrove.tend.today.TodayRoute
+import com.norgrove.tend.capture.CaptureLayer
+import com.norgrove.tend.capture.CaptureViewModel
+import com.norgrove.tend.week.WeekRoute
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
-private val tabs = listOf(
+private fun tabs(weekDot: Boolean) = listOf(
     NavItem("Today", TendIcons.Today, TendIcons.TodayFilled),
-    NavItem("Week", TendIcons.Week, TendIcons.WeekFilled),
+    NavItem("Week", TendIcons.Week, TendIcons.WeekFilled, dot = weekDot),
     NavItem("Projects", TendIcons.Projects, TendIcons.ProjectsFilled),
 )
 
-/** The three tabs, ordered by time span. Week and Projects arrive in later phases. */
+/** The three tabs, ordered by time span. Projects arrive in a later phase. */
 @Composable
-fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit) {
+fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit, capture: CaptureViewModel = hiltViewModel()) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -62,11 +66,25 @@ fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit) {
         ) { t ->
             when (t) {
                 0 -> TodayRoute(onOpenSettings = onOpenSettings, onChangeCue = onEditAnchor, contentPadding = padding)
-                1 -> ComingSoon("Week", "Coming soon: your weekly review", padding)
+                1 -> WeekRoute(padding)
                 else -> ComingSoon("Projects", "Coming soon: your bigger goals", padding)
             }
         }
-        TendNavBar(tabs, tab, { tab = it }, Modifier.align(Alignment.BottomCenter))
+        TendNavBar(tabs(capture.weekDot), tab, {
+            tab = it
+            if (it == 1) capture.weekSeen()
+        }, Modifier.align(Alignment.BottomCenter))
+        // The capture button lives on Today and Week; it only ever makes a thought.
+        if (tab != 2) {
+            CaptureLayer(
+                open = capture.open,
+                draft = capture.draft,
+                onOpen = capture::openSheet,
+                onClose = capture::close,
+                onSave = capture::save,
+                buttonBottom = 80.dp + bottomInset + 16.dp,
+            )
+        }
     }
 }
 

@@ -184,6 +184,22 @@ object Copy {
 
     fun watchLine(target: LocalTime) = "Set your watch to ${time(target)}"
 
+    const val NEW_THOUGHT = "New thought"
+    const val SAVE_THOUGHT = "Save thought"
+    const val THOUGHT_SAVED = "Saved. It's in the app for your Sennight."
+    const val WAITING_FOR_SENNIGHT = "Waiting for your Sennight"
+
+    /** When a thought was saved: "Today, 9:02", "Yesterday", "Tuesday", "3 December". */
+    fun savedWhen(at: java.time.LocalDateTime, now: java.time.LocalDateTime): String {
+        val days = java.time.temporal.ChronoUnit.DAYS.between(at.toLocalDate(), now.toLocalDate())
+        return when {
+            days <= 0L -> "Today, ${time(at.toLocalTime())}"
+            days == 1L -> "Yesterday"
+            days < 7L -> at.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)
+            else -> "${at.dayOfMonth} ${at.month.getDisplayName(TextStyle.FULL, Locale.UK)}"
+        }
+    }
+
     fun swappedLine(to: LocalDate, today: LocalDate): String = when (to) {
         today.plusDays(1) -> "Moved to tomorrow"
         else -> "Moved to ${to.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)}"

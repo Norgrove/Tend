@@ -135,13 +135,14 @@ Decisions to review:
 - **The capture stack now reads as a stack of cards.** Two cards always peek out behind the top one, stepping back in tone (light: white, then pale green, then green; dark: three greens, each card with a fine edge so it shows on a dark wallpaper). Because there are always two, the stack never hints at how many thoughts are waiting. This replaces "up to two cards, by how many are saved". The top card has a cursor before "New thought", so it reads as a place to write.
 - **The capture window is the stack, enlarged.** You write on the top card. On save, "Saved. It's in the app for your Sennight." shows, then your card sinks into the stack and a fresh blank card drops on top before the window closes.
 - **Thoughts can be edited and cleared before Sennight.** Tap a thought on Week to edit it in the same card, or tap Clear. Clearing shows "Cleared" with Undo. A cleared thought is marked, not deleted, like everything else in Tend.
+- **The card lifts off the widget (0.2.4).** Tapping the capture stack lifts its top card from where it sits on the home screen into the editor, as the keyboard rises. Saving carries the thought back to the widget, tucks it under the stack and drops a fresh card on top. Closing without saving puts the card back. This needs the launcher to say where the widget was tapped, so the stack uses its own tap layer with a mutable PendingIntent: Glance's clicks are immutable and lose that position. Without it, the stack rises into place under the editor instead, then steps down on save, and the keyboard goes before the window fades.
 - **Swipe to clear.** Swipe a thought towards the left: a quiet "Clear" shows behind it (the soft secondary colour, never red), one light tick marks the point of no return, and the row closes up before the thought is cleared, with Undo. TalkBack gets a "Clear" action on each thought.
 
 Still needs the Pixel:
 
 - Placing each widget, and resizing Next up to 4×2
 - Done from the widget
-- Capture from the widget, with the keyboard coming up
+- Capture from the widget, with the keyboard coming up, and whether the launcher passes the widget's position (the lift) or not (the fallback)
 - Widget previews in the picker
 - Widgets moving on at an anchor's time and at midnight
 

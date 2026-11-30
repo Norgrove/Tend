@@ -1,7 +1,9 @@
 package com.norgrove.tend.widget
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
@@ -11,11 +13,10 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
-import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -29,8 +30,6 @@ import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
-import androidx.glance.semantics.contentDescription
-import androidx.glance.semantics.semantics
 import com.norgrove.tend.rules.Copy
 
 /**
@@ -63,13 +62,7 @@ private val STEP_IN = 12.dp
 fun CaptureContent() {
     val context = LocalContext.current
     val size = LocalSize.current
-    val open = actionStartActivity(
-        Intent(context, CaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-    )
-    Box(
-        GlanceModifier.fillMaxSize().clickable(open).semantics { contentDescription = Copy.NEW_THOUGHT },
-        contentAlignment = Alignment.TopCenter,
-    ) {
+    Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         // The cards behind, deepest first: shapes only, stepping back in tone.
         Card(R.drawable.widget_card_back, inset = STEP_IN * 2, height = size.height)
         Card(R.drawable.widget_card_mid, inset = STEP_IN, height = size.height - PEEK)
@@ -98,7 +91,17 @@ fun CaptureContent() {
                 }
             }
         }
+        // On top, a clear tap layer. Its PendingIntent is mutable so the launcher can fill in where
+        // the stack sits on screen (Glance's own clicks are immutable and lose that).
+        AndroidRemoteViews(tapLayer(context), GlanceModifier.fillMaxSize())
     }
+}
+
+private fun tapLayer(context: Context): RemoteViews = RemoteViews(context.packageName, R.layout.widget_tap).apply {
+    val intent = Intent(context, CaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    val pending = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    setOnClickPendingIntent(R.id.tap, pending)
+    setContentDescription(R.id.tap, Copy.NEW_THOUGHT)
 }
 
 @Composable

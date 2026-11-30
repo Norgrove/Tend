@@ -114,6 +114,29 @@ class CaptureTest(private val dark: Boolean) {
         assertEquals(true, closed)
     }
 
+    @Test fun widgetCardLiftsOffAndTucksBackUnder() {
+        var closed = false
+        // The capture stack's bounds on screen, as the launcher reports them (2x density).
+        val source = androidx.compose.ui.geometry.Rect(402f, 320f, 748f, 672f)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            TendTheme(darkTheme = dark, reducedMotion = false) {
+                androidx.compose.foundation.layout.Box(Modifier.background(androidx.compose.ui.graphics.Color(0xFF515E4D))) {
+                    com.norgrove.tend.widget.CaptureWindow(
+                        onSave = { it.isNotBlank() },
+                        onClose = { closed = true },
+                        draft = TextFieldState("Book a haircut"),
+                        source = source,
+                    )
+                }
+            }
+        }
+        film("lift", mapOf(132 to "1-lifting", 990 to "2-open"), until = 1000)
+        compose.onNodeWithText("Save thought").performClick()
+        film("tuck", mapOf(330 to "1-saved", 858 to "2-flying", 1155 to "3-tucking"), until = 2000)
+        assertEquals(true, closed)
+    }
+
     private fun capture(name: String) = compose.onRoot().captureRoboImage("screenshots/$name-$theme.png")
 
     private fun film(name: String, keep: Map<Int, String>, until: Int) {

@@ -87,6 +87,63 @@ interface TendDao {
 
     @Query("DELETE FROM Thought") suspend fun clearThoughts()
 
+    @Query("SELECT * FROM Thought WHERE turnedInto IS NULL ORDER BY created, id")
+    suspend fun waitingThoughtsNow(): List<Thought>
+
+    // Upkeep, loose ends, Sennight
+
+    @Query("SELECT * FROM UpkeepItem WHERE retiredOn IS NULL ORDER BY sortOrder, id")
+    fun upkeep(): Flow<List<UpkeepItem>>
+
+    @Query("SELECT * FROM UpkeepItem ORDER BY sortOrder, id")
+    suspend fun allUpkeep(): List<UpkeepItem>
+
+    @Upsert suspend fun upsertUpkeep(item: UpkeepItem): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertUpkeep(items: List<UpkeepItem>)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM UpkeepItem")
+    suspend fun nextUpkeepOrder(): Int
+
+    @Query("SELECT * FROM LooseEndItem WHERE date >= :since ORDER BY date, id")
+    fun looseEndsSince(since: LocalDate): Flow<List<LooseEndItem>>
+
+    @Query("SELECT * FROM LooseEndItem WHERE date >= :since ORDER BY date, id")
+    suspend fun looseEndsSinceNow(since: LocalDate): List<LooseEndItem>
+
+    @Query("SELECT * FROM LooseEndItem ORDER BY date, id")
+    suspend fun allLooseEnds(): List<LooseEndItem>
+
+    @Insert suspend fun insertLooseEnd(item: LooseEndItem): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertLooseEnds(items: List<LooseEndItem>)
+
+    @Query("SELECT * FROM CheckIn WHERE weekStart = :weekStart")
+    fun checkIn(weekStart: LocalDate): Flow<CheckIn?>
+
+    @Query("SELECT * FROM CheckIn ORDER BY weekStart")
+    suspend fun allCheckIns(): List<CheckIn>
+
+    @Upsert suspend fun upsertCheckIn(checkIn: CheckIn)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertCheckIns(items: List<CheckIn>)
+
+    @Query("SELECT * FROM AnchorWeek WHERE weekStart >= :since")
+    fun anchorWeeksSince(since: LocalDate): Flow<List<AnchorWeek>>
+
+    @Query("SELECT * FROM AnchorWeek WHERE weekStart >= :since")
+    suspend fun anchorWeeksSinceNow(since: LocalDate): List<AnchorWeek>
+
+    @Query("SELECT * FROM AnchorWeek ORDER BY weekStart, anchorId")
+    suspend fun allAnchorWeeks(): List<AnchorWeek>
+
+    @Upsert suspend fun upsertAnchorWeeks(items: List<AnchorWeek>)
+
+    @Query("DELETE FROM UpkeepItem") suspend fun clearUpkeep()
+    @Query("DELETE FROM LooseEndItem") suspend fun clearLooseEnds()
+    @Query("DELETE FROM CheckIn") suspend fun clearCheckIns()
+    @Query("DELETE FROM AnchorWeek") suspend fun clearAnchorWeeks()
+
     @Query("DELETE FROM Activity") suspend fun clearActivities()
     @Query("DELETE FROM Anchor") suspend fun clearAnchors()
     @Query("DELETE FROM DayPattern") suspend fun clearDayPatterns()
@@ -102,13 +159,22 @@ interface TendDao {
         anchors: List<Anchor>,
         activities: List<Activity>,
         thoughts: List<Thought>,
+        upkeep: List<UpkeepItem> = emptyList(),
+        looseEnds: List<LooseEndItem> = emptyList(),
+        checkIns: List<CheckIn> = emptyList(),
+        anchorWeeks: List<AnchorWeek> = emptyList(),
     ) {
         clearActivities(); clearAnchors(); clearDayPatterns(); clearRamp(); clearProfile(); clearThoughts()
+        clearUpkeep(); clearLooseEnds(); clearCheckIns(); clearAnchorWeeks()
         profile?.let { upsertProfile(it) }
         ramp?.let { upsertRamp(it) }
         upsertDayPatterns(days)
         upsertAnchors(anchors)
         insertActivities(activities)
         insertThoughts(thoughts)
+        insertUpkeep(upkeep)
+        insertLooseEnds(looseEnds)
+        insertCheckIns(checkIns)
+        upsertAnchorWeeks(anchorWeeks)
     }
 }

@@ -13,6 +13,8 @@ data class DaySpec(
     val type: DayType,
     /** Office days have a fixed wake time. Home days follow the ramp. */
     val fixedWake: LocalTime? = null,
+    /** How the office day starts: "Cycle". */
+    val commute: String? = null,
 )
 
 data class WeekPattern(val days: Map<DayOfWeek, DaySpec>) {
@@ -43,7 +45,11 @@ data class AnchorSpec(
     val pausedUntil: LocalDate? = null,
     val sortOrder: Int = 0,
     val createdOn: LocalDate = LocalDate.MIN,
+    /** Days chosen in Sennight for one week, keyed by that week's Monday. Other weeks use [days]. */
+    val weekDays: Map<LocalDate, Set<DayOfWeek>> = emptyMap(),
 ) {
+    fun daysOn(date: LocalDate): Set<DayOfWeek> = weekDays[Sennight.weekStart(date)] ?: days
+
     fun isActiveOn(date: LocalDate): Boolean =
         !date.isBefore(createdOn) && (pausedUntil == null || !date.isBefore(pausedUntil))
 }

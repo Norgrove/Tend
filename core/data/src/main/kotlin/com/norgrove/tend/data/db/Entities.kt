@@ -99,3 +99,54 @@ data class Thought(
     /** What Sennight turned it into ("upkeep", "step", "season", "cleared"). Null while it waits. */
     val turnedInto: String? = null,
 )
+
+/** Upkeep: one action on a schedule. "Haircut, every 6 weeks." Never deleted: ticks live in the log. */
+@Serializable
+@Entity
+data class UpkeepItem(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val everyDays: Int,
+    /** When it was last done before Tend was told. Null when it isn't known. */
+    @Serializable(LocalDateSerializer::class) val lastDone: LocalDate?,
+    /** Booked ahead (a haircut), so Sennight offers Book rather than a tick. */
+    val needsBooking: Boolean = false,
+    val sortOrder: Int = 0,
+    @Serializable(LocalDateSerializer::class) val createdOn: LocalDate,
+    /** Set when it's put away. It stops showing, but its history stays. */
+    @Serializable(LocalDateSerializer::class) val retiredOn: LocalDate? = null,
+)
+
+/** A one-off given a day in Sennight, from a thought or an upkeep booking. It shows on Today that day. */
+@Serializable
+@Entity(indices = [Index("date")])
+data class LooseEndItem(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val text: String,
+    @Serializable(LocalDateSerializer::class) val date: LocalDate,
+    val upkeepId: Long? = null,
+    val thoughtId: Long? = null,
+    @Serializable(InstantSerializer::class) val created: Instant,
+)
+
+/** One Sennight, by the Monday of the week it looks back on. */
+@Serializable
+@Entity
+data class CheckIn(
+    @PrimaryKey @Serializable(LocalDateSerializer::class) val weekStart: LocalDate,
+    /** "Rough", "Okay" or "Good", or null when skipped. */
+    val feel: String?,
+    val note: String,
+    /** The "Week sorted" line, as it was. */
+    val summary: String,
+    @Serializable(InstantSerializer::class) val finishedAt: Instant,
+)
+
+/** An anchor's days chosen in Sennight for one week. Other weeks keep the anchor's own days. */
+@Serializable
+@Entity(primaryKeys = ["anchorId", "weekStart"])
+data class AnchorWeek(
+    val anchorId: Long,
+    @Serializable(LocalDateSerializer::class) val weekStart: LocalDate,
+    val days: Set<DayOfWeek>,
+)

@@ -3,6 +3,7 @@ package com.norgrove.tend.data
 import com.norgrove.tend.data.db.Anchor
 import com.norgrove.tend.data.db.DayPattern
 import com.norgrove.tend.data.db.Profile
+import com.norgrove.tend.data.db.UpkeepItem
 import com.norgrove.tend.data.db.WakeRamp
 import com.norgrove.tend.rules.DayType
 import com.norgrove.tend.rules.WakeRamp as Ramp
@@ -32,6 +33,15 @@ object Seed {
     )
 
     fun ramp() = WakeRamp(homeTarget = Ramp.START, goal = Ramp.GOAL, lastStepped = null)
+
+    /**
+     * The starting upkeep, from the foundations: a haircut every 6 weeks (booked ahead) and
+     * manscaping every 2 weeks. When each was last done isn't known, so it's left empty.
+     */
+    fun upkeep(today: LocalDate) = listOf(
+        UpkeepItem(name = "Haircut", everyDays = 42, lastDone = null, needsBooking = true, sortOrder = 0, createdOn = today),
+        UpkeepItem(name = "Manscaping", everyDays = 14, lastDone = null, sortOrder = 1, createdOn = today),
+    )
 
     fun anchors(today: LocalDate): List<Anchor> {
         val every = DayOfWeek.entries.toSet()

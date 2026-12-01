@@ -34,7 +34,7 @@ object Schedule {
     /** Every anchor on [date] in the order the day runs, done ones staying where they are. */
     fun on(date: LocalDate, anchors: List<AnchorSpec>, events: List<Event>): List<ScheduledAnchor> {
         val regular = anchors
-            .filter { date.dayOfWeek in it.days && it.isActiveOn(date) }
+            .filter { date.dayOfWeek in it.daysOn(date) && it.isActiveOn(date) }
             .map { a ->
                 val last = latest(a.id, date, events)
                 val tonight = last?.kind == EventKind.SWAPPED && last.swapTo == date

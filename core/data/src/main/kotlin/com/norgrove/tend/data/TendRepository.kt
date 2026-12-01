@@ -7,6 +7,14 @@ import com.norgrove.tend.data.db.DayPattern
 import com.norgrove.tend.data.db.Profile
 import com.norgrove.tend.data.db.TendDao
 import com.norgrove.tend.data.db.Via
+import com.norgrove.tend.data.db.AnchorWeek
+import com.norgrove.tend.data.db.CheckIn
+import com.norgrove.tend.data.db.LooseEndItem
+import com.norgrove.tend.data.db.Thought
+import com.norgrove.tend.data.db.UpkeepItem
+import com.norgrove.tend.rules.AnchorSpec
+import com.norgrove.tend.rules.LooseEnds
+import com.norgrove.tend.rules.Upkeep
 import com.norgrove.tend.rules.RampState
 import com.norgrove.tend.rules.WakeRamp
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +36,13 @@ data class TendSnapshot(
     val week: List<DayPattern>,
     val anchors: List<Anchor>,
     val activities: List<Activity>,
-)
+    val upkeep: List<UpkeepItem> = emptyList(),
+    val looseEnds: List<LooseEndItem> = emptyList(),
+    val anchorWeeks: List<AnchorWeek> = emptyList(),
+) {
+    /** Anchors for the rules, with any days chosen in Sennight for a week. */
+    fun anchorSpecs(): List<AnchorSpec> = anchors.map { it.toSpec(anchorWeeks) }
+}
 
 /**
  * The single way in and out of the database. Screens, workers and the notification read from
@@ -49,14 +63,20 @@ class TendRepository @Inject constructor(
     private val window = 70L
 
     fun snapshot(): Flow<TendSnapshot> = combine(
-        dao.profile(),
-        dao.ramp(),
-        dao.dayPatterns(),
-        dao.anchors(),
-        dao.activitiesSince(today().minusDays(window)),
-    ) { profile, ramp, week, anchors, activities ->
-        TendSnapshot(profile, (ramp ?: Seed.ramp()).toState(), week.ifEmpty { Seed.week() }, anchors, activities)
-    }.distinctUntilChanged()
+        combine(
+            dao.profile(),
+            dao.ramp(),
+            dao.dayPatterns(),
+            dao.anchors(),
+            dao.activitiesSince(today().minusDays(window)),
+        ) { profile, ramp, week, anchors, activities ->
+            TendSnapshot(profile, (ramp ?: Seed.ramp()).toState(), week.ifEmpty { Seed.week() }, anchors, activities)
+        },
+        dao.upkeep(),
+        dao.looseEndsSince(today().minusDays(window)),
+        dao.anchorWeeksSince(today().minusDays(window)),
+    ) { snap, upkeep, ends, weeks -> snap.copy(upkeep = upkeep, looseEnds = ends, anchorWeeks = weeks) }
+        .distinctUntilChanged()
 
     suspend fun snapshotNow(): TendSnapshot = TendSnapshot(
         dao.profileNow(),
@@ -64,6 +84,9 @@ class TendRepository @Inject constructor(
         dao.dayPatternsNow().ifEmpty { Seed.week() },
         dao.anchorsNow(),
         dao.activitiesSinceNow(today().minusDays(window)),
+        dao.allUpkeep().filter { it.retiredOn == null },
+        dao.looseEndsSinceNow(today().minusDays(window)),
+        dao.anchorWeeksSinceNow(today().minusDays(window)),
     )
 
     fun isSetUp(): Flow<Boolean?> = dao.profile().map { it?.startedOn != null }
@@ -87,6 +110,7 @@ class TendRepository @Inject constructor(
             dao.upsertDayPatterns(Seed.week())
             dao.upsertRamp(Seed.ramp())
             dao.upsertAnchors(Seed.anchors(today()))
+            dao.insertUpkeep(Seed.upkeep(today()))
         }
     }
 
@@ -161,8 +185,70 @@ class TendRepository @Inject constructor(
 
     suspend fun restoreThought(id: Long) = dao.setThoughtTurnedInto(id, null)
 
+    suspend fun waitingThoughtsNow() = dao.waitingThoughtsNow()
+
     companion object {
         const val THOUGHT_CLEARED = "cleared"
+        const val THOUGHT_UPKEEP = "upkeep"
+        fun thoughtGivenDay(date: LocalDate) = "day:$date"
+    }
+
+    // Upkeep and loose ends
+
+    fun upkeep(): Flow<List<UpkeepItem>> = dao.upkeep()
+
+    suspend fun saveUpkeep(item: UpkeepItem): Long {
+        val toSave = if (item.id == 0L) item.copy(sortOrder = dao.nextUpkeepOrder(), createdOn = today()) else item
+        return dao.upsertUpkeep(toSave).let { if (item.id == 0L) it else item.id }
+    }
+
+    suspend fun retireUpkeep(item: UpkeepItem) = dao.upsertUpkeep(item.copy(retiredOn = today()))
+
+    suspend fun tickUpkeep(id: Long, date: LocalDate, done: Boolean) = setRef(Upkeep.ref(id), date, done)
+
+    suspend fun addLooseEnd(text: String, date: LocalDate, upkeepId: Long? = null, thoughtId: Long? = null): Long =
+        dao.insertLooseEnd(LooseEndItem(text = text.trim(), date = date, upkeepId = upkeepId, thoughtId = thoughtId, created = now()))
+
+    /** Ticking a booking ticks its upkeep too, so the clock resets from the day it happened. */
+    suspend fun tickLooseEnd(end: LooseEndItem, done: Boolean) {
+        setRef(LooseEnds.ref(end.id), end.date, done)
+        end.upkeepId?.let { setRef(Upkeep.ref(it), end.date, done) }
+    }
+
+    // Sennight
+
+    fun checkIn(weekStart: LocalDate): Flow<CheckIn?> = dao.checkIn(weekStart)
+
+    /** Sorting one thought: given a day (it becomes a loose end), made upkeep, or cleared. */
+    suspend fun giveThoughtADay(thought: Thought, date: LocalDate) {
+        addLooseEnd(thought.text, date, thoughtId = thought.id)
+        dao.setThoughtTurnedInto(thought.id, thoughtGivenDay(date))
+    }
+
+    suspend fun thoughtToUpkeep(thought: Thought, everyDays: Int) {
+        saveUpkeep(UpkeepItem(name = thought.text, everyDays = everyDays, lastDone = null, createdOn = today()))
+        dao.setThoughtTurnedInto(thought.id, THOUGHT_UPKEEP)
+    }
+
+    /**
+     * Finishing Sennight saves the check-in, next week's chosen days and the wake time. The
+     * ramp counts this Sunday as evaluated, so the Sunday-night run doesn't move it again.
+     */
+    suspend fun finishSennight(
+        weekStart: LocalDate,
+        feel: String?,
+        note: String,
+        summary: String,
+        nextWeekDays: Map<Long, Set<java.time.DayOfWeek>>,
+        wake: LocalTime,
+    ) {
+        val sunday = weekStart.plusDays(6)
+        val nextMonday = weekStart.plusWeeks(1)
+        dao.upsertAnchorWeeks(nextWeekDays.map { (id, days) -> AnchorWeek(id, nextMonday, days) })
+        val ramp = (dao.rampNow() ?: Seed.ramp())
+        val moved = ramp.homeTarget != wake
+        dao.upsertRamp(ramp.copy(homeTarget = wake, lastEvaluated = sunday, lastStepped = if (moved) sunday else ramp.lastStepped))
+        dao.upsertCheckIn(CheckIn(weekStart, feel, note.trim(), summary, now()))
     }
 
     // The wake ramp

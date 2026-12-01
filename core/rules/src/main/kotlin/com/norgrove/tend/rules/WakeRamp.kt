@@ -46,19 +46,31 @@ object WakeRamp {
         return !wake.isAfter(latest)
     }
 
-    fun evaluate(ramp: RampState, pattern: WeekPattern, wakes: Map<LocalDate, LocalTime>, on: LocalDate): Decision {
-        val evaluated = ramp.copy(lastEvaluated = on)
-        if (ramp.lastStepped == on) return Decision(evaluated, stepped = false)
-        if (!ramp.homeTarget.isAfter(ramp.goal)) return Decision(evaluated, stepped = false)
+    /** The home weekdays the next evaluation looks at, newest first, and how many were good mornings. */
+    data class Sample(val mornings: Int, val good: Int)
 
+    fun sample(ramp: RampState, pattern: WeekPattern, wakes: Map<LocalDate, LocalTime>, on: LocalDate): Sample {
+        val s = sampleOf(ramp, pattern, wakes, on)
+        return Sample(s.size, s.count { (d, t) -> isGoodMorning(d, t, pattern, ramp) })
+    }
+
+    private fun sampleOf(ramp: RampState, pattern: WeekPattern, wakes: Map<LocalDate, LocalTime>, on: LocalDate): List<Pair<LocalDate, LocalTime>> {
         val earliest = on.minusDays(LOOKBACK_DAYS)
-        val sample = generateSequence(on) { it.minusDays(1) }
+        return generateSequence(on) { it.minusDays(1) }
             .takeWhile { it.isAfter(earliest) }
             .filter { d -> ramp.lastStepped == null || d.isAfter(ramp.lastStepped) }
             .filter { isHomeWeekday(it, pattern) }
             .mapNotNull { d -> wakes[d]?.let { d to it } }
             .take(SAMPLE)
             .toList()
+    }
+
+    fun evaluate(ramp: RampState, pattern: WeekPattern, wakes: Map<LocalDate, LocalTime>, on: LocalDate): Decision {
+        val evaluated = ramp.copy(lastEvaluated = on)
+        if (ramp.lastStepped == on) return Decision(evaluated, stepped = false)
+        if (!ramp.homeTarget.isAfter(ramp.goal)) return Decision(evaluated, stepped = false)
+
+        val sample = sampleOf(ramp, pattern, wakes, on)
 
         // No guessing: without five home mornings of data, the target holds.
         if (sample.size < SAMPLE) return Decision(evaluated, stepped = false)

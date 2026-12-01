@@ -76,6 +76,21 @@ object Copy {
 
     fun time(t: LocalTime): String = "${t.hour}:${t.minute.toString().padStart(2, '0')}"
 
+    /** "26 October". */
+    fun dayMonth(d: LocalDate): String = "${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.FULL, Locale.UK)}"
+
+    /** "two", "five": small counts read better as words. */
+    fun count(n: Int): String = listOf("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten").getOrElse(n) { n.toString() }
+
+    /** "Tuesday and Wednesday", "A, B and C". */
+    fun list(items: List<String>): String = when (items.size) {
+        0 -> ""
+        1 -> items.single()
+        else -> items.dropLast(1).joinToString(", ") + " and " + items.last()
+    }
+
+    fun weekday(d: java.time.DayOfWeek): String = d.getDisplayName(TextStyle.FULL, Locale.UK)
+
     fun date(d: LocalDate): String =
         "${d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)} ${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.FULL, Locale.UK)}"
 

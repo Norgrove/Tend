@@ -4,7 +4,12 @@ import com.norgrove.tend.data.db.Activity
 import com.norgrove.tend.data.db.ActivityKind
 import com.norgrove.tend.data.db.Anchor
 import com.norgrove.tend.data.db.DayPattern
+import com.norgrove.tend.data.db.AnchorWeek
+import com.norgrove.tend.data.db.LooseEndItem
+import com.norgrove.tend.data.db.UpkeepItem
 import com.norgrove.tend.data.db.WakeRamp
+import com.norgrove.tend.rules.LooseEnd
+import com.norgrove.tend.rules.UpkeepSpec
 import com.norgrove.tend.rules.AnchorSpec
 import com.norgrove.tend.rules.DaySpec
 import com.norgrove.tend.rules.Event
@@ -15,14 +20,19 @@ import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-fun Anchor.toSpec() = AnchorSpec(
+fun Anchor.toSpec(weeks: List<AnchorWeek> = emptyList()) = AnchorSpec(
     id = id, name = name, cue = cue, cueTime = cueTime, days = days, smallest = smallest,
     pausedUntil = pausedUntil, sortOrder = sortOrder, createdOn = createdOn,
+    weekDays = weeks.filter { it.anchorId == id }.associate { it.weekStart to it.days },
 )
 
 fun List<DayPattern>.toWeek() = WeekPattern(
-    associate { DayOfWeek.of(it.weekday) to DaySpec(DayOfWeek.of(it.weekday), it.type, it.fixedWake) },
+    associate { DayOfWeek.of(it.weekday) to DaySpec(DayOfWeek.of(it.weekday), it.type, it.fixedWake, it.commute) },
 )
+
+fun UpkeepItem.toSpec() = UpkeepSpec(id, name, everyDays, lastDone, needsBooking, sortOrder, createdOn)
+
+fun LooseEndItem.toSpec() = LooseEnd(id, text, date, upkeepId)
 
 fun WakeRamp.toState() = RampState(homeTarget = homeTarget, goal = goal, lastStepped = lastStepped, lastEvaluated = lastEvaluated)
 

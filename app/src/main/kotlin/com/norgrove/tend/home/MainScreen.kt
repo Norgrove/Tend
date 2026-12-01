@@ -39,6 +39,10 @@ import com.norgrove.tend.today.TodayRoute
 import com.norgrove.tend.capture.CaptureLayer
 import com.norgrove.tend.capture.CaptureViewModel
 import com.norgrove.tend.week.WeekRoute
+import com.norgrove.tend.week.WeekActions
+import com.norgrove.tend.week.RoutineTap
+import com.norgrove.tend.week.AddToRoutineSheet
+import androidx.compose.runtime.mutableStateOf
 import com.norgrove.tend.rules.Copy
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -56,7 +60,15 @@ private fun tabs(weekDot: Boolean) = listOf(
 
 /** The three tabs, ordered by time span. Projects arrive in a later phase. */
 @Composable
-fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit, capture: CaptureViewModel = hiltViewModel()) {
+fun MainScreen(
+    onOpenSettings: () -> Unit,
+    onEditAnchor: (Long) -> Unit,
+    onEditUpkeep: (Long) -> Unit = {},
+    onStartSennight: () -> Unit = {},
+    onEditWeek: () -> Unit = {},
+    capture: CaptureViewModel = hiltViewModel(),
+) {
+    var adding by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -73,7 +85,22 @@ fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit, capture
         ) { t ->
             when (t) {
                 0 -> TodayRoute(onOpenSettings = onOpenSettings, onChangeCue = onEditAnchor, contentPadding = padding)
-                1 -> WeekRoute(padding, onEdit = { capture.startEdit(it.id, it.text) }, onClear = { capture.clear(it.id) })
+                1 -> WeekRoute(
+                    padding,
+                    WeekActions(
+                        onEdit = { capture.startEdit(it.id, it.text) },
+                        onClear = { capture.clear(it.id) },
+                        onStartSennight = onStartSennight,
+                        onAdd = { adding = true },
+                        onRoutine = { tap ->
+                            when (tap) {
+                                RoutineTap.Wake -> onEditWeek()
+                                is RoutineTap.Anchor -> onEditAnchor(tap.id)
+                                is RoutineTap.Upkeep -> onEditUpkeep(tap.id)
+                            }
+                        },
+                    ),
+                )
                 else -> ComingSoon("Projects", "Coming soon: your bigger goals", padding)
             }
         }
@@ -106,6 +133,14 @@ fun MainScreen(onOpenSettings: () -> Unit, onEditAnchor: (Long) -> Unit, capture
             }
         }
         SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp + bottomInset + 8.dp))
+        // Add to your routine: a habit or upkeep.
+        if (adding) {
+            AddToRoutineSheet(
+                onHabit = { adding = false; onEditAnchor(0L) },
+                onUpkeep = { adding = false; onEditUpkeep(0L) },
+                onDismiss = { adding = false },
+            )
+        }
     }
 }
 

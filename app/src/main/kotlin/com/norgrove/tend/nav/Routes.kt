@@ -13,3 +13,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsRoute : NavKey
 
 @Serializable data object WeekRoute : NavKey
+
+/** New upkeep when [upkeepId] is 0, otherwise editing it. */
+@Serializable data class UpkeepRoute(val upkeepId: Long = 0L) : NavKey
+
+@Serializable data object SennightRoute : NavKey

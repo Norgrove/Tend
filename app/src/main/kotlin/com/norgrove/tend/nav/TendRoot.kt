@@ -31,6 +31,8 @@ import com.norgrove.tend.habit.HabitRoute as HabitScreen
 import com.norgrove.tend.home.MainScreen
 import com.norgrove.tend.settings.SettingsScreen
 import com.norgrove.tend.settings.WeekScreen
+import com.norgrove.tend.upkeep.UpkeepRoute as UpkeepScreen
+import com.norgrove.tend.sennight.SennightRoute as SennightScreen
 import com.norgrove.tend.setup.SetupScreen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -94,6 +96,9 @@ private fun TendNav(start: NavKey) {
                 MainScreen(
                     onOpenSettings = { backStack.add(SettingsRoute) },
                     onEditAnchor = { backStack.add(HabitRoute(it)) },
+                    onEditUpkeep = { backStack.add(UpkeepRoute(it)) },
+                    onStartSennight = { backStack.add(SennightRoute) },
+                    onEditWeek = { backStack.add(WeekRoute) },
                 )
             }
             entry<HabitRoute> { key ->
@@ -107,6 +112,8 @@ private fun TendNav(start: NavKey) {
                 )
             }
             entry<WeekRoute> { WeekScreen(onBack = { backStack.removeLastOrNull() }) }
+            entry<UpkeepRoute> { key -> UpkeepScreen(upkeepId = key.upkeepId, onDone = { backStack.removeLastOrNull() }) }
+            entry<SennightRoute> { SennightScreen(onClose = { backStack.removeLastOrNull() }) }
         },
     )
 }

@@ -60,4 +60,38 @@ object TodayFixtures {
     val allDoneToday: Pair<TendSnapshot, LocalDateTime> =
         snapshot(allDone(monday) + allDone(monday.plusDays(1)) + allDone(thursday) + act(null, ActivityKind.WOKE, thursday, 6, 52, via = Via.HEALTH)) to
             thursday.atTime(23, 40)
+
+    /** Jake's upkeep as in the renders: a haircut last done on 26 October, manscaping due Sunday. */
+    val upkeep = listOf(
+        com.norgrove.tend.data.db.UpkeepItem(1, "Haircut", 42, LocalDate.of(2026, 10, 26), needsBooking = true, sortOrder = 0, createdOn = started),
+        com.norgrove.tend.data.db.UpkeepItem(2, "Manscaping", 14, LocalDate.of(2026, 11, 22), sortOrder = 1, createdOn = started),
+    )
+
+    fun thought(id: Long, text: String, date: LocalDate, h: Int) =
+        com.norgrove.tend.data.db.Thought(id, text, date.atTime(h, 0).atZone(zone).toInstant())
+
+    val thoughts = listOf(
+        thought(2, "Check when touch rugby restarts", thursday, 9),
+        thought(1, "Look up the provisional licence form", monday, 20),
+    )
+
+    /** Week on Thursday morning, with upkeep. */
+    val week: Pair<TendSnapshot, LocalDateTime> = morning.first.copy(upkeep = upkeep) to morning.second
+
+    /**
+     * Sunday 6 December at 17:00, the week in the Sennight renders: up on time four weekdays,
+     * the gym twice with a comeback on Thursday, reading most nights.
+     */
+    val sennight: Pair<TendSnapshot, LocalDateTime> by lazy {
+        fun woke(d: LocalDate, h: Int, m: Int) = act(null, ActivityKind.WOKE, d, h, m, via = Via.HEALTH)
+        val d = { n: Long -> monday.plusDays(n) }
+        val acts = listOf(
+            woke(LocalDate.of(2026, 11, 26), 7, 45), woke(LocalDate.of(2026, 11, 27), 8, 10),
+            woke(d(0), 7, 50), woke(d(1), 6, 35), woke(d(2), 7, 10), woke(d(3), 7, 40), woke(d(4), 7, 55),
+            act(1, ActivityKind.DONE, d(0), 12, 40), act(2, ActivityKind.DONE, d(0), 23, 0),
+            act(1, ActivityKind.DONE, d(3), 12, 40), act(2, ActivityKind.DONE, d(3), 23, 0),
+            act(2, ActivityKind.DONE, d(4), 23, 0), act(2, ActivityKind.DONE, d(5), 23, 0),
+        )
+        snapshot(acts).copy(upkeep = upkeep) to LocalDate.of(2026, 12, 6).atTime(17, 0)
+    }
 }

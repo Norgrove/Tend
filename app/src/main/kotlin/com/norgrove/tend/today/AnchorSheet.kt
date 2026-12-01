@@ -75,7 +75,7 @@ fun AnchorSheet(
 }
 
 @Composable
-private fun DragHandle() {
+internal fun DragHandle() {
     Box(Modifier.padding(top = 8.dp, bottom = 16.dp)) {
         Box(
             Modifier

@@ -165,34 +165,63 @@ class ScreenshotTest(private val mode: Mode) {
         }
     }
 
-    @Test fun week() = shootAll("Week") {
+    @Composable
+    private fun WeekTab(ui: com.norgrove.tend.week.WeekUi) {
         TendPage {
-            WeekContent(
-                listOf(
-                    ThoughtUi(3, "Check when touch rugby restarts", "Today, 9:02"),
-                    ThoughtUi(2, "Book a haircut", "Yesterday"),
-                    ThoughtUi(1, "Look up the provisional licence form", "Monday"),
-                ),
-                androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp),
-            )
+            WeekContent(ui, androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp))
             TendNavBar(tabs, 1, {}, Modifier.align(Alignment.BottomCenter))
             CaptureLayer(open = false, draft = TextFieldState(), onOpen = {}, onClose = {}, onSave = { false }, buttonBottom = 96.dp)
         }
     }
 
-    @Test fun capture() = shootAll("Capture") {
-        TendPage {
-            Today(TodayFixtures.morning)
-            CaptureLayer(open = true, draft = TextFieldState("Check when touch rugby restarts"), onOpen = {}, onClose = {}, onSave = { true }, buttonBottom = 96.dp)
-        }
+    private val weekUi: com.norgrove.tend.week.WeekUi get() {
+        val (snap, now) = TodayFixtures.week
+        return com.norgrove.tend.week.WeekBuilder.build(snap, TodayFixtures.thoughts, null, now, TodayFixtures.zone)
     }
+
+    /** Week.png: the dates, the Sennight card and your routine (thoughts sit below the fold). */
+    @Test fun week() = shootAll("Week") { WeekTab(weekUi) }
+
+    @Test fun weekSorted() = shootAll("Week-sorted") {
+        val (snap, now) = TodayFixtures.week
+        val done = com.norgrove.tend.data.db.CheckIn(TodayFixtures.monday, "Good", "", "Bags packed, haircut on the list. Gym Monday, Thursday and Friday. Up at 7:30.", now.atZone(TodayFixtures.zone).toInstant())
+        WeekTab(com.norgrove.tend.week.WeekBuilder.build(snap, emptyList(), done, now, TodayFixtures.zone))
+    }
+
+    private val plan: com.norgrove.tend.sennight.SennightPlan get() {
+        val (snap, now) = TodayFixtures.sennight
+        return com.norgrove.tend.sennight.SennightPlan.build(snap, TodayFixtures.thoughts, now, TodayFixtures.zone)
+    }
+
+    private fun sennight(name: String, state: com.norgrove.tend.sennight.SennightState, note: String = "") = shootAll(name) {
+        val p = plan
+        val s = state.copy(days = state.days.ifEmpty { p.planned.associate { it.anchorId to it.days } }, wake = if (state.wake == java.time.LocalTime.of(8, 0)) p.wake.proposed else state.wake)
+        val line = com.norgrove.tend.rules.Sennight.sorted(
+            com.norgrove.tend.rules.Sennight.Choices(packedAll = true, booked = listOf("Haircut"), days = p.planned.map { it.name to (s.days[it.anchorId] ?: it.days) }, wake = s.wake),
+        )
+        com.norgrove.tend.sennight.SennightContent(p, s, TextFieldState(note), line, com.norgrove.tend.sennight.SennightActions())
+    }
+
+    private fun stepOf(step: com.norgrove.tend.sennight.Step) = plan.steps.indexOf(step)
+
+    @Test fun sennight0() = sennight("Sennight-0", com.norgrove.tend.sennight.SennightState(step = 0))
+    @Test fun sennight1() = sennight("Sennight-1", com.norgrove.tend.sennight.SennightState(step = 1))
+    @Test fun sennight2() = sennight("Sennight-2", com.norgrove.tend.sennight.SennightState(step = 2))
+    @Test fun sennight3() = sennight("Sennight-3", com.norgrove.tend.sennight.SennightState(step = stepOf(com.norgrove.tend.sennight.Step.PACK)))
+    @Test fun sennight4() = sennight("Sennight-4", com.norgrove.tend.sennight.SennightState(step = stepOf(com.norgrove.tend.sennight.Step.UPKEEP)))
+    @Test fun sennightSorting() = sennight("Sennight-sorting", com.norgrove.tend.sennight.SennightState(step = stepOf(com.norgrove.tend.sennight.Step.UPKEEP), sorting = true, choosingFor = 2, choosing = "day"))
+    @Test fun sennight6() = sennight("Sennight-6", com.norgrove.tend.sennight.SennightState(step = stepOf(com.norgrove.tend.sennight.Step.NEXT_WEEK)))
+    @Test fun sennight7() = sennight("Sennight-7", com.norgrove.tend.sennight.SennightState(step = stepOf(com.norgrove.tend.sennight.Step.SORTED)))
 
     @Test fun editThought() = shootAll("EditThought") {
         TendPage {
             WeekContent(
-                listOf(
-                    ThoughtUi(3, "Check when touch rugby restarts", "Today, 9:02"),
-                    ThoughtUi(2, "Book a haircut", "Yesterday"),
+                com.norgrove.tend.week.WeekUi(
+                    range = "30 November to 6 December",
+                    thoughts = listOf(
+                        ThoughtUi(3, "Check when touch rugby restarts", "Today, 9:02"),
+                        ThoughtUi(2, "Book a haircut", "Yesterday"),
+                    ),
                 ),
                 androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp),
             )

@@ -1,0 +1,167 @@
+package com.norgrove.tend.sennight
+
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.norgrove.tend.data.TendRepository
+import com.norgrove.tend.data.db.Thought
+import com.norgrove.tend.rules.Copy
+import com.norgrove.tend.rules.Sennight
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import javax.inject.Inject
+
+/** Where a sorted thought went, as shown on its card. */
+@Immutable
+data class SortedAs(val label: String)
+
+/** Everything chosen so far in this Sennight. Nothing is saved until Finish, except sorting. */
+@Immutable
+data class SennightState(
+    val step: Int = 0,
+    val feel: String? = null,
+    val packed: Set<Int> = emptySet(),
+    val booked: Map<Long, LocalDate> = emptyMap(),
+    val bookingFor: Long? = null,
+    val upkeepDone: Set<Long> = emptySet(),
+    val sorting: Boolean = false,
+    val sorted: Map<Long, SortedAs> = emptyMap(),
+    /** The thought whose choices are open, and which choice ("day" or "upkeep") is unfolded. */
+    val choosingFor: Long? = null,
+    val choosing: String? = null,
+    val days: Map<Long, Set<DayOfWeek>> = emptyMap(),
+    val wake: LocalTime = LocalTime.of(8, 0),
+)
+
+@HiltViewModel
+class SennightViewModel @Inject constructor(private val repo: TendRepository, private val clock: Clock) : ViewModel() {
+    var plan: SennightPlan? by mutableStateOf(null)
+        private set
+    var state by mutableStateOf(SennightState())
+        private set
+    val note = TextFieldState()
+
+    init {
+        viewModelScope.launch {
+            val p = SennightPlan.build(repo.snapshotNow(), repo.waitingThoughtsNow(), LocalDateTime.now(clock), clock.zone)
+            plan = p
+            state = state.copy(days = p.planned.associate { it.anchorId to it.days }, wake = p.wake.proposed)
+        }
+    }
+
+    private fun update(f: SennightState.() -> SennightState) { state = state.f() }
+
+    val step: Step get() = plan?.steps?.getOrNull(state.step) ?: Step.INTRO
+
+    fun next(onFinished: () -> Unit) {
+        val p = plan ?: return
+        when {
+            state.sorting -> update { copy(sorting = false, choosingFor = null, choosing = null) }
+            step == Step.NEXT_WEEK -> finish { update { copy(step = step + 1) } }
+            step == Step.SORTED -> onFinished()
+            else -> update { copy(step = (step + 1).coerceAtMost(p.steps.lastIndex)) }
+        }
+    }
+
+    fun back() = update {
+        when {
+            sorting -> copy(sorting = false, choosingFor = null, choosing = null)
+            else -> copy(step = (step - 1).coerceAtLeast(0))
+        }
+    }
+
+    fun pickFeel(f: String) = update { copy(feel = if (feel == f) null else f) }
+    fun togglePacked(i: Int) = update { copy(packed = if (i in packed) packed - i else packed + i) }
+
+    fun startBooking(id: Long) = update { copy(bookingFor = if (bookingFor == id) null else id) }
+    fun book(id: Long, date: LocalDate) = update { copy(booked = booked + (id to date), bookingFor = null) }
+    fun unbook(id: Long) = update { copy(booked = booked - id) }
+
+    /** Ticking upkeep here counts it done today, straight away, like a tick anywhere else. */
+    fun toggleUpkeep(id: Long) {
+        val done = id !in state.upkeepDone
+        update { copy(upkeepDone = if (done) upkeepDone + id else upkeepDone - id) }
+        viewModelScope.launch { repo.tickUpkeep(id, repo.today(), done) }
+    }
+
+    fun startSorting() = update { copy(sorting = true) }
+    fun choose(thoughtId: Long, what: String?) = update {
+        copy(choosingFor = thoughtId, choosing = if (choosingFor == thoughtId && choosing == what) null else what)
+    }
+
+    fun giveADay(t: Thought, date: LocalDate) {
+        sorted(t, Copy.weekday(date.dayOfWeek))
+        viewModelScope.launch { repo.giveThoughtADay(t, date) }
+    }
+
+    fun makeUpkeep(t: Thought, everyDays: Int) {
+        sorted(t, "Upkeep")
+        viewModelScope.launch { repo.thoughtToUpkeep(t, everyDays) }
+    }
+
+    fun keep(t: Thought) = sorted(t, "Kept for next week")
+
+    fun clear(t: Thought) {
+        sorted(t, Copy.CLEARED)
+        viewModelScope.launch { repo.clearThought(t.id) }
+    }
+
+    private fun sorted(t: Thought, label: String) = update { copy(sorted = sorted + (t.id to SortedAs(label)), choosingFor = null, choosing = null) }
+
+    fun toggleDay(anchorId: Long, d: DayOfWeek) = update {
+        val now = days[anchorId].orEmpty()
+        copy(days = days + (anchorId to if (d in now) now - d else now + d))
+    }
+
+    fun wakeEarlier() = update { copy(wake = maxOf(LocalTime.of(5, 0), wake.minusMinutes(15))) }
+    fun wakeLater() = update { copy(wake = minOf(LocalTime.of(10, 0), wake.plusMinutes(15))) }
+
+    fun choices(): Sennight.Choices {
+        val p = plan!!
+        return Sennight.Choices(
+            packedAll = p.packing != null && state.packed.size == p.packing.items.size,
+            booked = p.upkeep.filter { it.id in state.booked }.map { it.name },
+            upkeepDone = p.upkeep.filter { it.id in state.upkeepDone }.map { it.name },
+            givenADay = state.sorted.values.count { it.label in DayOfWeek.entries.map(Copy::weekday) },
+            days = p.planned.map { it.name to state.days[it.anchorId].orEmpty() },
+            wake = state.wake,
+        )
+    }
+
+    val sortedLine: String get() = Sennight.sorted(choices())
+
+    private fun finish(then: () -> Unit) {
+        val p = plan ?: return
+        viewModelScope.launch {
+            state.booked.forEach { (id, date) ->
+                val name = p.upkeep.first { it.id == id }.name
+                repo.addLooseEnd(name, date, upkeepId = id)
+            }
+            repo.finishSennight(p.weekStart, state.feel, note.text.toString(), sortedLine, state.days, state.wake)
+            then()
+        }
+    }
+
+    /** The week in words, for "Talk it through". Only shared when Jake taps it. */
+    fun shareText(): String {
+        val p = plan!!
+        return buildString {
+            appendLine("My week, ${Sennight.weekRange(p.today)}")
+            state.feel?.let { appendLine("It felt: ${it.lowercase()}") }
+            p.summary.forEach { appendLine(it) }
+            note.text.toString().trim().takeIf { it.isNotEmpty() }?.let { appendLine("What helped, and what got in the way: $it") }
+            appendLine()
+            appendLine("Next week: $sortedLine")
+        }.trim()
+    }
+}

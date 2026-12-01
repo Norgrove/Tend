@@ -116,7 +116,7 @@ object TodayBuilder {
         optimistic: Map<Long, Boolean> = emptyMap(),
     ): TodayUi {
         val today = now.toLocalDate()
-        val anchors = snap.anchors.map { it.toSpec() }
+        val anchors = snap.anchorSpecs()
         val events = applyOptimistic(events(snap, zone), optimistic, today, now)
         val day = Schedule.on(today, anchors, events)
         val started = snap.profile?.startedOn ?: today
@@ -220,7 +220,7 @@ object TodayBuilder {
     }
 
     fun sheet(snap: TendSnapshot, anchorId: Long, now: LocalDateTime, zone: ZoneId): SheetUi? {
-        val anchor = snap.anchors.firstOrNull { it.id == anchorId }?.toSpec() ?: return null
+        val anchor = snap.anchorSpecs().firstOrNull { it.id == anchorId } ?: return null
         val today = now.toLocalDate()
         val events = events(snap, zone)
         val current = (Schedule.statusOf(anchor, today, events) as? AnchorStatus.SwappedAway)?.to

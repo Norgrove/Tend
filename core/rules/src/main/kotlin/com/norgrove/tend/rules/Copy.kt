@@ -234,6 +234,23 @@ object Copy {
         else -> "Moved to ${to.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)}"
     }
 
+    /** "Back in January", for a resting anchor on Week. */
+    fun backLine(until: LocalDate): String =
+        "Back in ${until.month.getDisplayName(TextStyle.FULL, Locale.UK)}" + if (until.dayOfMonth != 1) " ${until.dayOfMonth}" else ""
+
+    /** "Mon, Thu, Fri". */
+    fun daysShort(days: Set<DayOfWeek>): String = days.sorted().joinToString(", ") { it.getDisplayName(TextStyle.SHORT, Locale.UK) }
+
+    /** "4 thoughts", "1 thought". */
+    fun countOf(n: Int, noun: String): String = "$n $noun${if (n == 1) "" else "s"}"
+
+    /** "6:30 office days, 7:30 home days", or one time when every day is the same. */
+    fun wakeRoutine(pattern: WeekPattern, ramp: RampState): String {
+        val office = pattern.days.values.filter { it.type == DayType.OFFICE }.mapNotNull { it.fixedWake }.distinct()
+        val home = time(ramp.homeTarget)
+        return if (office.isEmpty()) "$home every day" else office.joinToString(", ") { "${time(it)} office days" } + ", $home home days"
+    }
+
     fun pausedLine(until: LocalDate): String =
         "Resting until ${until.month.getDisplayName(TextStyle.FULL, Locale.UK)}" +
             if (until.dayOfMonth != 1) " ${until.dayOfMonth}" else ""

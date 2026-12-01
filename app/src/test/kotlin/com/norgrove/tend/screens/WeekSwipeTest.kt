@@ -50,10 +50,14 @@ class WeekSwipeTest(private val dark: Boolean) {
         compose.setContent {
             TendTheme(darkTheme = dark, reducedMotion = false) {
                 TendPage {
-                    WeekContent(thoughts, PaddingValues(bottom = 80.dp), onClear = { t ->
-                        cleared += t.id
-                        thoughts = thoughts - t
-                    })
+                    WeekContent(
+                        com.norgrove.tend.week.WeekUi(range = "30 November to 6 December", thoughts = thoughts),
+                        PaddingValues(bottom = 80.dp),
+                        com.norgrove.tend.week.WeekActions(onClear = { t ->
+                            cleared += t.id
+                            thoughts = thoughts - t
+                        }),
+                    )
                 }
             }
         }

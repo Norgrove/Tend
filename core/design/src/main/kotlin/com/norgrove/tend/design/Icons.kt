@@ -60,5 +60,7 @@ object TendIcons {
     val Moon = icon("moon", 1.8f, "M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5z")
     val Watch = icon("watch", 1.8f, "M8.5 6.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z", "M9 6.5l.6-3.5h4.8l.6 3.5M9 17.5l.6 3.5h4.8l.6-3.5M12 10v2.2l1.4 1.3")
     val Plus = icon("plus", 1.8f, "M12 5v14M5 12h14")
+    val Minus = icon("minus", 1.8f, "M5 12h14")
+    val Share = icon("share", 1.8f, "M12 3v12", "M7 8l5-5 5 5", "M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5")
     val Undo = icon("undo", 1.8f, "M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
 }

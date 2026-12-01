@@ -21,6 +21,9 @@ import java.time.LocalDate
  */
 object Notifications {
     const val NUDGES = "nudges"
+    const val SENNIGHT = "sennight"
+    const val SENNIGHT_ID = 900
+    const val EXTRA_OPEN = "open"
 
     fun createChannels(context: Context) {
         val channel = NotificationChannel(NUDGES, "Nudges", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -30,7 +33,37 @@ object Notifications {
             vibrationPattern = longArrayOf(0, 60)
             setShowBadge(false)
         }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val sennight = NotificationChannel(SENNIGHT, "Sennight", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Sunday's look back and plan ahead"
+            setSound(null, null)
+            enableVibration(true)
+            vibrationPattern = longArrayOf(0, 60)
+            setShowBadge(false)
+        }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(channel, sennight))
+    }
+
+    /** Sunday at 17:00. Tapping it opens Sennight. */
+    fun postSennight(context: Context, title: String, text: String) {
+        if (!canPost(context)) return
+        val open = PendingIntent.getActivity(
+            context, SENNIGHT_ID,
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_OPEN, SENNIGHT)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(context, SENNIGHT)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .build()
+        @Suppress("MissingPermission")
+        NotificationManagerCompat.from(context).notify(SENNIGHT_ID, n)
     }
 
     fun canPost(context: Context): Boolean =

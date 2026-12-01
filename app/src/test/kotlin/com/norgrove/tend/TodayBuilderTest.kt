@@ -117,4 +117,21 @@ class TodayBuilderTest {
         assertTrue(wednesday.rows.none { it is RowUi.Anchor && it.title == "Touch rugby" })
         assertTrue(Seed.anchors(LocalDate.now()).any { it.name == "Touch rugby" })
     }
+
+    @Test fun looseEndsAndDueUpkeepShowOnTheirDay() {
+        val (snap, now) = TodayFixtures.morning
+        val sunday = LocalDate.of(2026, 12, 6)
+        val end = com.norgrove.tend.data.db.LooseEndItem(9, "Check when touch rugby restarts", sunday, created = java.time.Instant.EPOCH)
+        val withPlans = snap.copy(upkeep = TodayFixtures.upkeep, looseEnds = listOf(end))
+        // Thursday: neither is due yet.
+        assertTrue(TodayBuilder.build(withPlans, now, TodayFixtures.zone).rows.none { it is RowUi.Thing })
+        // Sunday: the loose end, and manscaping (due today). The haircut is booked ahead, so it waits for Sennight.
+        val things = TodayBuilder.build(withPlans, sunday.atTime(9, 0), TodayFixtures.zone).rows.filterIsInstance<RowUi.Thing>()
+        assertEquals(listOf("Check when touch rugby restarts", "Manscaping"), things.map { it.title })
+        assertEquals(listOf("Planned in Sennight", "Every 2 weeks"), things.map { it.detail })
+        // Ticked today, manscaping stays for the day, done.
+        val ticked = withPlans.copy(activities = withPlans.activities + Activity(999, null, ActivityKind.DONE, sunday.atTime(10, 0).atZone(TodayFixtures.zone).toInstant(), Via.APP, false, sunday, ref = "upkeep:2"))
+        val after = TodayBuilder.build(ticked, sunday.atTime(11, 0), TodayFixtures.zone).rows.filterIsInstance<RowUi.Thing>()
+        assertTrue(after.single { it.title == "Manscaping" }.done)
+    }
 }

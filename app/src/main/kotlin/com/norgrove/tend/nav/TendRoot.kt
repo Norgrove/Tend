@@ -52,17 +52,24 @@ class RootViewModel @Inject constructor(repo: TendRepository) : ViewModel() {
 }
 
 @Composable
-fun TendRoot(vm: RootViewModel = hiltViewModel()) {
+fun TendRoot(open: String? = null, onOpened: () -> Unit = {}, vm: RootViewModel = hiltViewModel()) {
     val setUp by vm.setUp.collectAsStateWithLifecycle()
     when (setUp) {
         null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
-        else -> TendNav(start = if (setUp == true) MainRoute else SetupRoute)
+        else -> TendNav(start = if (setUp == true) MainRoute else SetupRoute, open = open.takeIf { setUp == true }, onOpened = onOpened)
     }
 }
 
 @Composable
-private fun TendNav(start: NavKey) {
+private fun TendNav(start: NavKey, open: String?, onOpened: () -> Unit) {
     val backStack = rememberNavBackStack(start)
+    // A notification's screen, opened once on top of Today.
+    androidx.compose.runtime.LaunchedEffect(open) {
+        if (open == com.norgrove.tend.notify.Notifications.SENNIGHT) {
+            if (backStack.lastOrNull() != SennightRoute) backStack.add(SennightRoute)
+            onOpened()
+        }
+    }
     val enter = TendMotion.slowSpatial<IntOffset>()
     val effects = TendMotion.effects<Float>()
     val fast = TendMotion.fastEffects<Float>()

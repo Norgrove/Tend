@@ -6,6 +6,9 @@ import com.norgrove.tend.data.db.ActivityKind
 import com.norgrove.tend.data.toEvent
 import com.norgrove.tend.data.toSpec
 import com.norgrove.tend.data.toWeek
+import com.norgrove.tend.rules.LooseEnds
+import com.norgrove.tend.rules.Refs
+import com.norgrove.tend.rules.Upkeep
 import com.norgrove.tend.design.components.WeekDiscUi
 import com.norgrove.tend.rules.AnchorSpec
 import com.norgrove.tend.rules.AnchorStatus
@@ -74,6 +77,11 @@ sealed interface RowUi {
         override val key get() = "watch"
     }
 
+    /** A loose end given today in Sennight, or upkeep that's due: ticked like an anchor, by its ref. */
+    data class Thing(val ref: String, val title: String, val detail: String, val done: Boolean) : RowUi {
+        override val key get() = ref
+    }
+
     data class Anchor(
         val anchorId: Long,
         val title: String,
@@ -136,6 +144,7 @@ object TodayBuilder {
             wakeRow(snap, today, zone, pattern)?.let(::add)
             watchRow(snap, today, events)?.let(::add)
             day.filter { it.anchor.id != heroId }.forEach { add(anchorRow(it, today)) }
+            addAll(thingRows(snap, today, events))
         }
 
         return TodayUi(
@@ -197,6 +206,28 @@ object TodayBuilder {
         // Once ticked, it stays for that day and then goes.
         if (done && latest.forDate != today) return null
         return RowUi.Watch(ref, Copy.watchLine(target), "Four good mornings out of five", done)
+    }
+
+    /**
+     * Today's loose ends from Sennight, then upkeep that's due and done by hand (booked upkeep
+     * arrives as a loose end on its day instead). Once ticked, a row stays for the day.
+     */
+    private fun thingRows(snap: TendSnapshot, today: LocalDate, events: List<Event>): List<RowUi.Thing> = buildList {
+        val ends = LooseEnds.on(today, snap.looseEnds.map { it.toSpec() })
+        val upkeep = snap.upkeep.map { it.toSpec() }
+        ends.forEach { e ->
+            val detail = e.upkeepId?.let { id -> upkeep.firstOrNull { it.id == id }?.let { Upkeep.interval(it.everyDays) } } ?: "Planned in Sennight"
+            add(RowUi.Thing(LooseEnds.ref(e.id), e.text, detail, LooseEnds.isDone(e, events)))
+        }
+        val booked = snap.looseEnds.filter { !it.date.isBefore(today) }.mapNotNull { it.upkeepId }.toSet()
+        upkeep.filter { !it.needsBooking && it.id !in booked }.forEach { u ->
+            val ref = Upkeep.ref(u.id)
+            val doneToday = today in Refs.doneDates(ref, events)
+            val withoutToday = events.filterNot { it.ref == ref && it.forDate == today }
+            if (doneToday || !Upkeep.dueOn(u, withoutToday).isAfter(today)) {
+                add(RowUi.Thing(ref, u.name, Upkeep.interval(u.everyDays), doneToday))
+            }
+        }
     }
 
     private fun anchorRow(item: ScheduledAnchor, today: LocalDate): RowUi.Anchor {

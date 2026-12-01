@@ -259,6 +259,10 @@ private fun LazyListScope.rows(rows: List<RowUi>, actions: TodayActions, stagger
                 row.title, row.detail, row.done, modifier = m,
                 onToggle = { actions.toggleWatch(row.ref, row.done) },
             )
+            is RowUi.Thing -> AnchorRow(
+                row.title, row.detail, row.done, modifier = m,
+                onToggle = { actions.toggleWatch(row.ref, row.done) },
+            )
             is RowUi.Anchor -> AnchorRow(
                 title = row.title,
                 detail = row.detail,

@@ -135,7 +135,11 @@ class TodayViewModel @Inject constructor(
     /** Undoing a rest day or a swap: back to a plain to-do. */
     fun bringBack(anchorId: Long) = write { repo.undone(anchorId, today()) }
 
-    fun toggleWatch(ref: String, done: Boolean) = write { repo.setRef(ref, today(), done) }
+    /** Ticks a ref row. A loose end that's an upkeep booking ticks its upkeep too. */
+    fun toggleWatch(ref: String, done: Boolean) = write {
+        val end = latestSnapshot?.looseEnds?.firstOrNull { com.norgrove.tend.rules.LooseEnds.ref(it.id) == ref }
+        if (end != null) repo.tickLooseEnd(end, done) else repo.setRef(ref, today(), done)
+    }
 
     fun sheetFor(anchorId: Long): SheetUi? =
         latestSnapshot?.let { TodayBuilder.sheet(it, anchorId, LocalDateTime.now(clock), repo.zone) }

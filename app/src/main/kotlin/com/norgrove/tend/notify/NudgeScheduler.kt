@@ -34,6 +34,7 @@ class NudgeScheduler @Inject constructor(
     }
 
     suspend fun reschedule() {
+        SennightNudge.schedule(context, repo)
         val wm = WorkManager.getInstance(context)
         wm.cancelAllWorkByTag(TAG)
         val snap = repo.snapshotNow()

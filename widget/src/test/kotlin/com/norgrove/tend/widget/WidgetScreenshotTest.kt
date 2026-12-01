@@ -63,6 +63,11 @@ class WidgetScreenshotTest(private val dark: Boolean) {
         NextUpContent(WidgetStates.nextUp(WidgetFixtures.snapshot(), morning, WidgetFixtures.zone), ticked = null)
     }
 
+    /** A long title beside Done, as on Jake's phone: it wraps short of the button. */
+    @Test fun nextUpWideLongTitle() = shoot("NextUp-wide-long", DpSize(358.dp, 176.dp)) {
+        NextUpContent(WidgetStates.nextUp(WidgetFixtures.snapshot(), morning, WidgetFixtures.zone).copy(title = "Pack for tomorrow"), ticked = null)
+    }
+
     @Test fun nextUpTomorrow() = shoot("NextUp-tomorrow", DpSize(173.dp, 176.dp)) {
         NextUpContent(WidgetStates.nextUp(WidgetFixtures.allDoneToday(), WidgetFixtures.thursday.atTime(23, 40), WidgetFixtures.zone), ticked = null)
     }
@@ -75,4 +80,7 @@ class WidgetScreenshotTest(private val dark: Boolean) {
         WeekContent(WidgetStates.week(WidgetFixtures.snapshot(listOf(WidgetFixtures.done(1, WidgetFixtures.thursday, 12))), morning, WidgetFixtures.zone))
     }
 
+    @Test fun weekOneRow() = shoot("Week-one-row", DpSize(358.dp, 84.dp)) {
+        WeekContent(WidgetStates.week(WidgetFixtures.snapshot(listOf(WidgetFixtures.done(1, WidgetFixtures.thursday, 12))), morning, WidgetFixtures.zone))
+    }
 }

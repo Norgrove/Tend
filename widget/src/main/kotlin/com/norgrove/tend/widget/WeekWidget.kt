@@ -12,6 +12,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -78,24 +79,27 @@ fun WeekContent(state: WeekState) {
             .clickable(actionStartActivity(context.openAppIntent())),
     ) {
         Box(GlanceModifier.fillMaxSize().cornerRadius(28.dp).background(ImageProvider(R.drawable.widget_grain))) {}
-        // Centred in the widget while the line under the circles waits for Sennight.
+        // One row tall, it's just the circles; taller, "This week" and the flower sit above them.
+        val roomy = LocalSize.current.height >= 120.dp
         Column(
-            GlanceModifier.fillMaxSize().padding(16.dp).semantics { contentDescription = state.spoken },
+            GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = if (roomy) 16.dp else 8.dp).semantics { contentDescription = state.spoken },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(GlanceModifier.fillMaxWidth()) {
-                TendText("This week", WidgetText.Heading, WidgetColors.onSurfaceVariant)
-                Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                    Image(ImageProvider(R.drawable.widget_flower), null, GlanceModifier.size(24.dp))
+            if (roomy) {
+                Box(GlanceModifier.fillMaxWidth()) {
+                    TendText("This week", WidgetText.Heading, WidgetColors.onSurfaceVariant)
+                    Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        Image(ImageProvider(R.drawable.widget_flower), null, GlanceModifier.size(24.dp))
+                    }
                 }
+                Spacer(GlanceModifier.height(12.dp))
             }
-            Spacer(GlanceModifier.height(12.dp))
             Row(GlanceModifier.fillMaxWidth()) {
                 state.days.forEach { d ->
                     Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Disc(d)
                         Spacer(GlanceModifier.height(4.dp))
-                        TendText(d.letter, WidgetText.LabelCentred, if (d.isToday) WidgetColors.onSurface else WidgetColors.onSurfaceVariant, GlanceModifier.fillMaxWidth())
+                        TendText(d.letter, WidgetText.LabelCentred, if (d.isToday) WidgetColors.onSurface else WidgetColors.onSurfaceVariant, GlanceModifier.fillMaxWidth(), maxWidth = 40.dp)
                     }
                 }
             }

@@ -86,6 +86,9 @@ class NextUpWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = NextUpWidget()
 }
 
+/** Done's width beside the words in the wide layout. */
+private val DONE_WIDE = 128.dp
+
 @Composable
 fun NextUpContent(state: NextUpState, ticked: Long?) {
     val context = androidx.glance.LocalContext.current
@@ -100,23 +103,25 @@ fun NextUpContent(state: NextUpState, ticked: Long?) {
         Box(GlanceModifier.fillMaxSize().cornerRadius(28.dp).background(ImageProvider(R.drawable.widget_grain))) {}
         // Layered rather than weighted: the words at the top, Done at the bottom.
         Box(
-            GlanceModifier.fillMaxSize().padding(16.dp).semantics { contentDescription = state.spoken },
+            // When wide, the words stop short of Done so a long title wraps instead of running under it.
+            GlanceModifier.fillMaxSize().padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = if (wide && state.anchorId != null) 16.dp + DONE_WIDE + 16.dp else 16.dp)
+                .semantics { contentDescription = state.spoken },
             contentAlignment = if (wide) Alignment.BottomStart else Alignment.TopStart,
         ) {
-            Column { Words(state, oneLine = !wide) }
+            Column { Words(state, LocalSize.current.width - 32.dp - if (wide && state.anchorId != null) DONE_WIDE + 16.dp else 0.dp) }
         }
         Box(GlanceModifier.fillMaxSize().padding(16.dp), contentAlignment = if (wide) Alignment.BottomEnd else Alignment.BottomStart) {
-            DoneButton(state, ticked, if (wide) GlanceModifier.width(140.dp) else GlanceModifier.fillMaxWidth())
+            DoneButton(state, ticked, if (wide) GlanceModifier.width(DONE_WIDE) else GlanceModifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun Words(state: NextUpState, oneLine: Boolean) {
-    if (state.label.isNotEmpty()) TendText(state.label, WidgetText.Label, WidgetColors.onContainer)
+private fun Words(state: NextUpState, room: androidx.compose.ui.unit.Dp) {
+    if (state.label.isNotEmpty()) TendText(state.label, WidgetText.Label, WidgetColors.onContainer, maxWidth = room)
     Spacer(GlanceModifier.height(4.dp))
-    TendText(state.title, WidgetText.Title, WidgetColors.onContainer)
-    TendText(state.line, if (oneLine && state.anchorId != null) WidgetText.BodyOneLine else WidgetText.Body, WidgetColors.onContainer)
+    TendText(state.title, WidgetText.Title, WidgetColors.onContainer, maxWidth = room)
+    TendText(state.line, if (state.anchorId != null) WidgetText.BodyOneLine else WidgetText.Body, WidgetColors.onContainer, maxWidth = room)
 }
 
 @Composable
@@ -144,7 +149,7 @@ private fun DoneButton(state: NextUpState, ticked: Long?, modifier: GlanceModifi
         Row(verticalAlignment = Alignment.CenterVertically) {
             Image(ImageProvider(R.drawable.widget_ic_check), null, GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(WidgetColors.onPrimary.provider))
             Spacer(GlanceModifier.width(8.dp))
-            TendText("Done", WidgetText.Button, WidgetColors.onPrimary)
+            TendText("Done", WidgetText.Button, WidgetColors.onPrimary, maxWidth = 96.dp)
         }
     }
 }

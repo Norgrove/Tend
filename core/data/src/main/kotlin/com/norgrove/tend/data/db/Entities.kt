@@ -85,3 +85,17 @@ data class Profile(
     @Serializable(LocalDateSerializer::class) val startedOn: LocalDate?,
     val nudgesOn: Boolean = true,
 )
+
+/**
+ * A one-off capture: a thought or a to-do. Saved from the capture button or the widget, sorted
+ * only in Sennight. Never deleted: sorting records what it became.
+ */
+@Serializable
+@Entity(indices = [Index("created")])
+data class Thought(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val text: String,
+    @Serializable(InstantSerializer::class) val created: Instant,
+    /** What Sennight turned it into ("upkeep", "step", "season", "cleared"). Null while it waits. */
+    val turnedInto: String? = null,
+)

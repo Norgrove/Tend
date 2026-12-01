@@ -55,7 +55,7 @@ Three tabs, ordered by time span: Today, Week, Projects. Each thing has one home
 
 Settings, behind the gear on Today, holds what's set once: week pattern, sleep access, AI, notes about me, export.
 
-- **One way in, one place to sort.** The capture button (on Today and Week) and the widget only ever make a thought. Sennight is the only place thoughts are sorted: into a step, an upkeep item, a project, a season, or the bin. Habits and projects can also be started from their own tab.
+- **One way in, one place to sort.** The capture button (on Today and Week) and the widget only ever make a thought. Sennight is the only place thoughts are sorted: into a step, an upkeep item, a project, a season, or the bin. Before then, a thought can be edited or cleared from Week (cleared is a state, with Undo). Habits and projects can also be started from their own tab.
 - **How a step cascades:** a project's next step lives in Projects. Sennight gives it a day, so it shows in Week. On that day it appears on Today, and tapping it opens the project.
 
 ## Seasons: storing life context

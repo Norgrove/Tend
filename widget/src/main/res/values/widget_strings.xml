@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_next_up_name">Next up</string>
+    <string name="widget_next_up_description">The next anchor, with Done.</string>
+    <string name="widget_capture_name">New thought</string>
+    <string name="widget_capture_description">Capture a thought for your Sennight.</string>
+    <string name="widget_week_name">This week</string>
+    <string name="widget_week_description">Your week, filling in as you go.</string>
+</resources>

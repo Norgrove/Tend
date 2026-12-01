@@ -134,6 +134,37 @@ class TendRepository @Inject constructor(
 
     private suspend fun log(a: Activity): Long = dao.insertActivity(a)
 
+    // Thoughts
+
+    fun waitingThoughts(): Flow<List<com.norgrove.tend.data.db.Thought>> = dao.waitingThoughts()
+
+    suspend fun waitingThoughtCount(): Int = dao.waitingThoughtCount()
+
+    /** Saves a capture. Blank text saves nothing and returns false. */
+    suspend fun saveThought(text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return false
+        dao.insertThought(com.norgrove.tend.data.db.Thought(text = t, created = now()))
+        return true
+    }
+
+    /** Edits a waiting thought. Blank text changes nothing. */
+    suspend fun editThought(id: Long, text: String): Boolean {
+        val t = text.trim()
+        if (t.isEmpty()) return false
+        dao.updateThoughtText(id, t)
+        return true
+    }
+
+    /** Clears a thought: it leaves Week and Sennight, but isn't deleted, so Undo can bring it back. */
+    suspend fun clearThought(id: Long) = dao.setThoughtTurnedInto(id, THOUGHT_CLEARED)
+
+    suspend fun restoreThought(id: Long) = dao.setThoughtTurnedInto(id, null)
+
+    companion object {
+        const val THOUGHT_CLEARED = "cleared"
+    }
+
     // The wake ramp
 
     suspend fun evaluateRampIfDue(): WakeRamp.Decision? {

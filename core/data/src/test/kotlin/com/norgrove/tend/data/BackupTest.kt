@@ -44,6 +44,7 @@ class BackupTest {
         repo.swap(1, today, today.plusDays(2))
         repo.woke(today, Instant.parse("2026-12-03T06:52:00Z"))
         db.dao().insertActivity(Activity(anchorId = null, kind = ActivityKind.DONE, at = clock.instant(), via = Via.APP, forDate = today, ref = "watch:7:30"))
+        repo.saveThought("Check when touch rugby restarts")
 
         val backup = Backup(db.dao())
         val text = backup.export()
@@ -61,6 +62,27 @@ class BackupTest {
         assertEquals(5, after.anchors.size)
         assertEquals(5, after.activity.size)
         assertEquals(7, after.week.size)
+        assertEquals(listOf("Check when touch rugby restarts"), after.thoughts.map { it.text })
+    }
+
+    @Test fun thoughtsCanBeEditedClearedAndRestored() = runTest {
+        val repo = TendRepository(db.dao(), clock)
+        repo.saveThought("Book a hiarcut")
+        val id = db.dao().allThoughts().single().id
+        assertEquals(true, repo.editThought(id, "Book a haircut"))
+        assertEquals(false, repo.editThought(id, "  "))
+        assertEquals("Book a haircut", db.dao().allThoughts().single().text)
+        repo.clearThought(id)
+        assertEquals(0, db.dao().waitingThoughtCount())
+        assertEquals(1, db.dao().allThoughts().size) // cleared, not deleted
+        repo.restoreThought(id)
+        assertEquals(1, db.dao().waitingThoughtCount())
+    }
+
+    @Test fun versionOneFilesStillImport() = runTest {
+        val v1 = """{"format":"tend","version":1,"profile":null,"ramp":null,"week":[],"anchors":[],"activity":[]}"""
+        val e = Backup.decode(v1)
+        assertEquals(emptyList<Any>(), e.thoughts)
     }
 
     @Test fun latestWakeWins() = runTest {

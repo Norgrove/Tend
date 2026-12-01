@@ -5,6 +5,7 @@ import com.norgrove.tend.data.db.Anchor
 import com.norgrove.tend.data.db.DayPattern
 import com.norgrove.tend.data.db.Profile
 import com.norgrove.tend.data.db.TendDao
+import com.norgrove.tend.data.db.Thought
 import com.norgrove.tend.data.db.WakeRamp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -21,10 +22,12 @@ data class TendExport(
     val week: List<DayPattern>,
     val anchors: List<Anchor>,
     val activity: List<Activity>,
+    /** Added in version 2. Version 1 files have none. */
+    val thoughts: List<Thought> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "tend"
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }
 
@@ -54,12 +57,13 @@ class Backup @Inject constructor(private val dao: TendDao) {
             week = dao.dayPatternsNow(),
             anchors = dao.anchorsNow(),
             activity = dao.allActivities(),
+            thoughts = dao.allThoughts(),
         ),
     )
 
     /** Replaces everything with the file's contents, all at once. */
     suspend fun import(text: String) {
         val e = decode(text)
-        dao.replaceAll(e.profile, e.ramp, e.week, e.anchors, e.activity)
+        dao.replaceAll(e.profile, e.ramp, e.week, e.anchors, e.activity, e.thoughts)
     }
 }

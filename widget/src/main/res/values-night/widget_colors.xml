@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget colours, from design-system/tokens.json. -->
+<resources>
+    <color name="widget_primary">#A2BF98</color>
+    <color name="widget_on_primary">#203026</color>
+    <color name="widget_primary_container">#43614D</color>
+    <color name="widget_on_primary_container">#F3F6EE</color>
+    <color name="widget_surface_lowest">#040806</color>
+    <color name="widget_week_bg">#16221C</color>
+    <color name="widget_surface_high">#203026</color>
+    <color name="widget_on_surface">#F3F6EE</color>
+    <color name="widget_on_surface_variant">#A6B1A3</color>
+    <color name="widget_disc_empty">#2A3F32</color>
+    <color name="widget_secondary_container">#525C55</color>
+    <color name="widget_on_secondary_container">#F5F6F3</color>
+    <color name="widget_tertiary">#DBAF85</color>
+    <color name="widget_on_tertiary">#4A2614</color>
+    <color name="widget_flower_petals">#D8E3CC</color>
+    <color name="widget_flower_centre">#C28B5E</color>
+    <!-- The capture stack: the top card is the lightest; the ones behind step back. -->
+    <color name="widget_card_top">#2A3F32</color>
+    <color name="widget_card_mid">#203026</color>
+    <color name="widget_card_back">#16221C</color>
+</resources>

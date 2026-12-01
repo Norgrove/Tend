@@ -14,6 +14,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class DayRefresher @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val repo: TendRepository,
     private val sleep: SleepReader,
     private val nudges: NudgeScheduler,
@@ -26,5 +27,6 @@ class DayRefresher @Inject constructor(
         sleep.wakeTime(today, repo.zone, repo.now())?.let { repo.woke(today, it) }
         repo.evaluateRampIfDue()
         nudges.reschedule()
+        WidgetTicker.schedule(context, repo)
     }
 }

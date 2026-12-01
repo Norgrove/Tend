@@ -111,6 +111,16 @@ object Copy {
     fun heroLine(a: AnchorSpec): String =
         listOfNotNull(Cues.spoken(a.cue)?.let { "$it." }, smallestPhrase(a.smallest)).joinToString(" ")
 
+    /** The Next up widget's line, short enough for a small widget: "10 minutes counts", "Phone away." */
+    fun widgetLine(a: AnchorSpec): String = when {
+        a.smallest.isBlank() -> Cues.short(a.cue)
+        isQuantity(a.smallest) -> "${a.smallest.trim()} counts"
+        else -> a.smallest.trim().replaceFirstChar(Char::uppercase).trimEnd('.') + "."
+    }
+
+    /** The Next up widget once today is done: tomorrow's first anchor. */
+    fun tomorrowLabel(a: AnchorSpec): String = a.cueTime?.let { "Tomorrow · ${time(it)}" } ?: "Tomorrow"
+
     /** The nudge: "Gym after lunch. Ten minutes still counts." */
     fun nudgeLine(a: AnchorSpec): String {
         val time = Cues.timeOf(a.cue)
@@ -183,6 +193,26 @@ object Copy {
     }
 
     fun watchLine(target: LocalTime) = "Set your watch to ${time(target)}"
+
+    const val NEW_THOUGHT = "New thought"
+    const val SAVE_THOUGHT = "Save thought"
+    const val THOUGHT_SAVED = "Saved. It's in the app for your Sennight."
+    const val WAITING_FOR_SENNIGHT = "Waiting for your Sennight"
+    const val SAVE = "Save"
+    const val CLEAR = "Clear"
+    const val CLEARED = "Cleared"
+    const val UNDO = "Undo"
+
+    /** When a thought was saved: "Today, 9:02", "Yesterday", "Tuesday", "3 December". */
+    fun savedWhen(at: java.time.LocalDateTime, now: java.time.LocalDateTime): String {
+        val days = java.time.temporal.ChronoUnit.DAYS.between(at.toLocalDate(), now.toLocalDate())
+        return when {
+            days <= 0L -> "Today, ${time(at.toLocalTime())}"
+            days == 1L -> "Yesterday"
+            days < 7L -> at.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.UK)
+            else -> "${at.dayOfMonth} ${at.month.getDisplayName(TextStyle.FULL, Locale.UK)}"
+        }
+    }
 
     fun swappedLine(to: LocalDate, today: LocalDate): String = when (to) {
         today.plusDays(1) -> "Moved to tomorrow"

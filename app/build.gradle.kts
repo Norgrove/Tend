@@ -18,8 +18,8 @@ android {
         applicationId = "com.norgrove.tend"
         minSdk = 34
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 11
+        versionName = "0.2.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -45,6 +45,7 @@ android {
                 it.maxHeapSize = "4g"
                 // ./gradlew :app:recordRoborazziDebug -Ptend.film writes every handover frame to build/film.
                 it.systemProperty("tend.film", if (project.hasProperty("tend.film")) "true" else "false")
+                it.systemProperty("tend.debug", if (project.hasProperty("tend.debug")) "true" else "false")
             }
         }
     }
@@ -63,6 +64,7 @@ dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:data"))
     implementation(project(":core:rules"))
+    implementation(project(":widget"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

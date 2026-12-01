@@ -61,7 +61,7 @@ class TodayViewModelTest {
         repo.seedIfEmpty()
         repo.completeSetup()
         val vm = withContext(Dispatchers.Main) {
-            TodayViewModel(repo, DayRefresher(repo, SleepReader(context), NudgeScheduler(context, repo)), clock)
+            TodayViewModel(repo, DayRefresher(context, repo, SleepReader(context), NudgeScheduler(context, repo)), clock)
         }
         val collector = launch(Dispatchers.Main) { vm.state.collect {} }
         withTimeout(5_000) { vm.state.first { it != null } }

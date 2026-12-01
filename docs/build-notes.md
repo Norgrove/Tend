@@ -109,6 +109,51 @@ Done used to swap the hero's content in place, so you couldn't see where the anc
 - The build plan's Today table (`03-build-plan.md`) is updated here. The live build-plan artifact still has the old wording.
 - Tests: `HandoverTest` steps the clock through Done, the last anchor and an untick, in light and dark, and keeps key frames in `app/screenshots/Handover-*`. Add `-Ptend.film` to write every frame to `app/build/film`.
 
+## Phase 2: widgets and capture (30 November 2026)
+
+What's new:
+
+- **Capture.** The capture button is back on Today and Week. It grows into the capture sheet (a container transform), and the keyboard rises with it. Save thought puts a dot on the Week tab once. Closing without saving keeps the draft.
+- **Week** lists the thoughts waiting for Sennight, newest first, with no counts (Jake's choice). Sorting them comes with Sennight in phase 3.
+- **Thoughts** are a new Room record. Database version 2 has a tested migration from version 1, and the export format is now 2 (version 1 files still import).
+- **Widgets** live in a new `:widget` module on Glance 1.2.0:
+  - **Next up** (2×2, or 4×2 when stretched). Done works without opening the app: the button turns into the tick at once, the Done saves via WIDGET, then the widget moves on. Once today is done, it shows tomorrow's first anchor with no button.
+  - **Capture stack** (2×2). Tapping the blank top card opens a small capture window with the keyboard up. Saved thoughts show only as up to two cards of depth behind it.
+  - **This week** (4×2). The seven circles, the heart on comeback days, and the same progress arc as Today (Jake's choice). There's no "Sennight Sunday" line until phase 3 (Jake's choice). Tapping it opens Tend.
+- **Keeping widgets current.** The widgets follow the data whenever anything changes, and a scheduled refresh runs at each anchor's time and just after midnight. Nothing polls. On Android 15 and up, the widget picker shows real previews.
+
+Decisions to review:
+
+1. **The widget line is shorter than the hero's**: "10 minutes counts", as in `HomeScreen.png`. In the small Next up widget it stays on one line, with an ellipsis if it's long, so it never runs under Done. The full line is on Today and read by TalkBack.
+2. **Glance can only use system fonts**, so widget text uses small layouts that load Tend's bundled Young Serif and Figtree.
+3. **This week opens Today**, as its README says. The build plan says Week, but in phase 2 Week only lists thoughts.
+4. **Widget backgrounds and circles are shape drawables**, so they stay round even where outline clipping isn't available.
+5. **Haptics are unchanged.** Widgets add none beyond the launcher's, as the build plan says. Saving in the capture window is a Confirm.
+
+### Revised after Jake's first look
+
+- **The capture stack now reads as a stack of cards.** Two cards always peek out behind the top one, stepping back in tone (light: white, then pale green, then green; dark: three greens, each card with a fine edge so it shows on a dark wallpaper). Because there are always two, the stack never hints at how many thoughts are waiting. This replaces "up to two cards, by how many are saved". The top card has a cursor before "New thought", so it reads as a place to write.
+- **The capture window is the stack, enlarged.** You write on the top card. On save, "Saved. It's in the app for your Sennight." shows, then your card sinks into the stack and a fresh blank card drops on top before the window closes.
+- **Thoughts can be edited and cleared before Sennight.** Tap a thought on Week to edit it in the same card, or tap Clear. Clearing shows "Cleared" with Undo. A cleared thought is marked, not deleted, like everything else in Tend.
+- **The card lifts off the widget (0.2.4).** Tapping the capture stack lifts its top card from where it sits on the home screen into the editor, as the keyboard rises. Saving carries the thought back to the widget, tucks it under the stack and drops a fresh card on top. Closing without saving puts the card back. This needs the launcher to say where the widget was tapped, so the stack uses its own tap layer with a mutable PendingIntent: Glance's clicks are immutable and lose that position. Without it, the stack rises into place under the editor instead, then steps down on save, and the keyboard goes before the window fades.
+- **Widget text in Tend's fonts (0.2.7).** Launchers inflate widget layouts in a restricted context that ignores an app's own fonts, so on the phone every widget showed the system sans. Widget text is now drawn in Young Serif and Figtree into a small image, sized to the room it has, tinted day or night by the launcher, and following the phone's text size. Screenshot tests couldn't catch this, since they render with the app's own fonts.
+- **This week can be one row (0.2.7).** One row tall it shows just the circles; taller, "This week" and the flower sit above them. On Next up's wide layout the words stop short of Done, so a long title wraps instead of running under the button.
+- **Widgets fitted to every size (0.2.8).** A review sheet (`./gradlew :widget:testDebugUnitTest -Ptend.crit`, written to `widget/build/crit`) renders each widget at every Pixel size, with its hardest real content, light and dark, at 100% and 200% text. From it:
+  - Next up fits its words to its real size (Exact, not two buckets). The title steps down the type scale (32, 28, 24) rather than breaking a word or cutting off; the label's time is always kept, with its dot staying on the first line when it wraps; the supporting line goes first when space runs out. Words always sit at the top; Done goes across the bottom when narrow, or bottom right from 260dp, with the words wrapping short of it if they'd meet.
+  - This week's circles size to the room, with air between them, up to 44dp when there's height. "This week" and the flower sit at the top. By night the card is a deep green (#16221C) instead of the near-black lowest surface, which read as a hole on the home screen.
+  - The capture stack's placeholder can wrap to two lines at large text sizes.
+- **Swipe to clear.** Swipe a thought towards the left: a quiet "Clear" shows behind it (the soft secondary colour, never red), one light tick marks the point of no return, and the row closes up before the thought is cleared, with Undo. TalkBack gets a "Clear" action on each thought.
+
+Still needs the Pixel:
+
+- Placing each widget, and resizing Next up to 4×2
+- Done from the widget
+- Capture from the widget, with the keyboard coming up, and whether the launcher passes the widget's position (the lift) or not (the fallback)
+- Widget previews in the picker
+- Widgets moving on at an anchor's time and at midnight
+
+Tests: `WidgetStatesTest`, `WidgetScreenshotTest` (each widget rendered as a launcher would, in light and dark, kept in `widget/screenshots/`), `CaptureTest` (the button growing into the sheet, then the Week dot), `MigrationTest`, and new copy tests.
+
 ## Tests
 
 - `:core:rules`: 52 tests covering the wake ramp (good week steps once, mixed week holds, never past 6:30, office days fixed, no guessing), next up, comeback, week strip, nudges and quiet hours, and copy (including a check for banned words).

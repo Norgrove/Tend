@@ -17,6 +17,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+    // Room's migration tests read the exported schemas.
+    sourceSets.getByName("test").assets.srcDir("$projectDir/schemas")
 }
 
 kotlin {

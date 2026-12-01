@@ -61,10 +61,9 @@ object TodayFixtures {
         snapshot(allDone(monday) + allDone(monday.plusDays(1)) + allDone(thursday) + act(null, ActivityKind.WOKE, thursday, 6, 52, via = Via.HEALTH)) to
             thursday.atTime(23, 40)
 
-    /** Jake's upkeep as in the renders: a haircut last done on 26 October, manscaping due Sunday. */
+    /** Jake's upkeep as in the renders: a haircut last done on 26 October. */
     val upkeep = listOf(
         com.norgrove.tend.data.db.UpkeepItem(1, "Haircut", 42, LocalDate.of(2026, 10, 26), needsBooking = true, sortOrder = 0, createdOn = started),
-        com.norgrove.tend.data.db.UpkeepItem(2, "Manscaping", 14, LocalDate.of(2026, 11, 22), sortOrder = 1, createdOn = started),
     )
 
     fun thought(id: Long, text: String, date: LocalDate, h: Int) =

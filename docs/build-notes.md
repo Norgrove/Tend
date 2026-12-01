@@ -161,7 +161,7 @@ Jake's answers before starting: phase 2 merged first (PR #3); in phase 3 a thoug
 What's built:
 
 - **Rules (`:core:rules`, tests first):** `Upkeep` (due = last done + interval, shows a week ahead, never overdue: "Due now"), `LooseEnds` and `Refs` (ticks for things that aren't anchors), `Sennight` (the week's kind summary with no zeros, packing for next week's office days, the anchors whose days are worth choosing, the wake time and why, and the "Week sorted" line). Anchors can have days chosen for one week (`weekDays`), and `Schedule` honours them.
-- **Data (Room v3, tested migration, backup format 3):** `UpkeepItem`, `LooseEndItem`, `CheckIn`, `AnchorWeek`. The migration adds the haircut (every 6 weeks, booked ahead) and manscaping (every 2 weeks) from the foundations.
+- **Data (Room v3, tested migration, backup format 3):** `UpkeepItem`, `LooseEndItem`, `CheckIn`, `AnchorWeek`. The migration adds the haircut (every 6 weeks, booked ahead). Manscaping was added too until Jake took it out (Room v5 puts it away; new installs never get it).
 - **Week tab (Week.png):** the dates, the warm Sennight card ("Start early" before Sunday, "Start" on Sunday, "Week sorted" with the summary once done), Your routine (wake up, anchors, upkeep, resting anchors last) with Add for a habit or upkeep, and thoughts waiting.
 - **Upkeep editor:** what, how often, last done (or "Not sure"), booked ahead. Existing upkeep can be put away (kept in history, no longer shown).
 - **Sennight (Sennight-0 to 7):** the opening with the week's facts, how it felt, what helped, packing, upkeep and loose ends, next week (each anchor's days, the wake time with its reason, ±15 minutes), and Week sorted with "Talk it through with Claude" (the share sheet; nothing leaves the phone unless Jake shares it). Finishing saves the check-in, next week's days and the wake time, and counts this Sunday's ramp check as done.
@@ -172,7 +172,7 @@ What's built:
 
 - **Sorting thoughts** has no render. It opens from "N thoughts to sort" in Upkeep and loose ends: each thought as a card with Give it a day (then next week's days), Make it upkeep (then how often), Keep for next week, and Clear.
 - **Booking upkeep:** Book opens next week's days inline; the chosen day becomes a loose end on Today. The button then reads "Booked".
-- **Upkeep with no last-done date** (both of Jake's, since Tend wasn't told) counts as due now: manscaping shows on Today until it's ticked; the haircut shows in Sennight to book. Set real dates in the upkeep editor if you'd rather.
+- **Upkeep with no last-done date** (the haircut, since Tend wasn't told) counts as due now, so it shows in Sennight to book. Set a real date in the upkeep editor if you'd rather.
 - **Next week lists every anchor with chosen days,** so Pack for tomorrow appears under Gym. The render shows only Gym. Tell me if Pack for tomorrow should follow the office days instead.
 - **The SennightStep README** describes a sheet with tertiary progress; the renders show a full-screen flow with green progress. I followed the renders.
 - **Week sorted on the Week card** shows the saved summary; the card loses its button until next week.

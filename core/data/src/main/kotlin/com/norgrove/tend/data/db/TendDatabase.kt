@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [DayPattern::class, WakeRamp::class, Anchor::class, Activity::class, Profile::class, Thought::class,
         UpkeepItem::class, LooseEndItem::class, CheckIn::class, AnchorWeek::class,
         Project::class, Step::class, Season::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -86,6 +86,19 @@ abstract class TendDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        /**
+         * Manscaping is no longer added by default. Where the phase 3 update put it in, it's put
+         * away: it stops showing, and any ticks stay in the history.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "UPDATE UpkeepItem SET retiredOn = ? WHERE name = 'Manscaping' AND retiredOn IS NULL",
+                    arrayOf<Any>(java.time.LocalDate.now().toString()),
+                )
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }

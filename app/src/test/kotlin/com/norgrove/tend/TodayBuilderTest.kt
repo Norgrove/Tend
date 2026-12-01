@@ -122,17 +122,19 @@ class TodayBuilderTest {
         val (snap, now) = TodayFixtures.morning
         val sunday = LocalDate.of(2026, 12, 6)
         val end = com.norgrove.tend.data.db.LooseEndItem(9, "Check when touch rugby restarts", sunday, created = java.time.Instant.EPOCH)
-        val withPlans = snap.copy(upkeep = TodayFixtures.upkeep, looseEnds = listOf(end))
+        // Upkeep done by hand (not booked ahead), due on Sunday.
+        val byHand = TodayFixtures.upkeep.single().copy(id = 2, needsBooking = false, everyDays = 14, lastDone = LocalDate.of(2026, 11, 22))
+        val withPlans = snap.copy(upkeep = TodayFixtures.upkeep + byHand, looseEnds = listOf(end))
         // Thursday: neither is due yet.
         assertTrue(TodayBuilder.build(withPlans, now, TodayFixtures.zone).rows.none { it is RowUi.Thing })
-        // Sunday: the loose end, and manscaping (due today). The haircut is booked ahead, so it waits for Sennight.
+        // Sunday: the loose end, and the by-hand upkeep (due today). Booked-ahead upkeep waits for Sennight.
         val things = TodayBuilder.build(withPlans, sunday.atTime(9, 0), TodayFixtures.zone).rows.filterIsInstance<RowUi.Thing>()
-        assertEquals(listOf("Check when touch rugby restarts", "Manscaping"), things.map { it.title })
+        assertEquals(listOf("Check when touch rugby restarts", "Haircut"), things.map { it.title })
         assertEquals(listOf("Planned in Sennight", "Every 2 weeks"), things.map { it.detail })
-        // Ticked today, manscaping stays for the day, done.
+        // Ticked today, it stays for the day, done.
         val ticked = withPlans.copy(activities = withPlans.activities + Activity(999, null, ActivityKind.DONE, sunday.atTime(10, 0).atZone(TodayFixtures.zone).toInstant(), Via.APP, false, sunday, ref = "upkeep:2"))
         val after = TodayBuilder.build(ticked, sunday.atTime(11, 0), TodayFixtures.zone).rows.filterIsInstance<RowUi.Thing>()
-        assertTrue(after.single { it.title == "Manscaping" }.done)
+        assertTrue(after.single { it.title == "Haircut" }.done)
     }
 
     @Test fun aStepGivenTodayShowsWithItsProject() {

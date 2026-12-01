@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.norgrove.tend.data.db.TendDatabase
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -65,9 +66,9 @@ class MigrationTest {
             assertEquals("Gym", dao.anchorsNow().single().name)
             assertEquals(1, dao.waitingThoughtCount())
             val upkeep = dao.allUpkeep()
-            assertEquals(listOf("Haircut", "Manscaping"), upkeep.map { it.name })
-            assertEquals(listOf(42, 14), upkeep.map { it.everyDays })
-            assertEquals(listOf(true, false), upkeep.map { it.needsBooking })
+            assertEquals(listOf("Haircut"), upkeep.map { it.name })
+            assertEquals(listOf(42), upkeep.map { it.everyDays })
+            assertEquals(listOf(true), upkeep.map { it.needsBooking })
             assertTrue(upkeep.all { it.lastDone == null })
 
             // A thought given a day becomes a loose end, and Sennight's choices are kept.
@@ -117,6 +118,24 @@ class MigrationTest {
             repo.addStep(id, "Book your theory test")
             assertEquals(listOf(0, 1), dao.stepsNow().map { it.sortOrder })
             assertEquals(season, dao.projectsNow().single().seasonId)
+        }
+        db.close()
+    }
+
+    @Test fun fourToFivePutsManscapingAway() {
+        helper.createDatabase(name, 4).use { db ->
+            db.execSQL("INSERT INTO UpkeepItem (id, name, everyDays, lastDone, needsBooking, sortOrder, createdOn, retiredOn) VALUES (1, 'Haircut', 42, NULL, 1, 0, '2026-12-01', NULL)")
+            db.execSQL("INSERT INTO UpkeepItem (id, name, everyDays, lastDone, needsBooking, sortOrder, createdOn, retiredOn) VALUES (2, 'Manscaping', 14, NULL, 0, 1, '2026-12-01', NULL)")
+        }
+        helper.runMigrationsAndValidate(name, 5, true, TendDatabase.MIGRATION_4_5).close()
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), TendDatabase::class.java, name)
+            .addMigrations(*TendDatabase.MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        runBlocking {
+            val all = db.dao().allUpkeep()
+            assertEquals(2, all.size)
+            assertEquals(listOf("Haircut"), db.dao().upkeep().first().map { it.name })
         }
         db.close()
     }

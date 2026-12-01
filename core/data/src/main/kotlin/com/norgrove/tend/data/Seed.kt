@@ -35,12 +35,11 @@ object Seed {
     fun ramp() = WakeRamp(homeTarget = Ramp.START, goal = Ramp.GOAL, lastStepped = null)
 
     /**
-     * The starting upkeep, from the foundations: a haircut every 6 weeks (booked ahead) and
-     * manscaping every 2 weeks. When each was last done isn't known, so it's left empty.
+     * The starting upkeep: a haircut every 6 weeks, booked ahead. When it was last done isn't
+     * known, so it's left empty. (Manscaping was in the foundations; Jake took it out.)
      */
     fun upkeep(today: LocalDate) = listOf(
         UpkeepItem(name = "Haircut", everyDays = 42, lastDone = null, needsBooking = true, sortOrder = 0, createdOn = today),
-        UpkeepItem(name = "Manscaping", everyDays = 14, lastDone = null, sortOrder = 1, createdOn = today),
     )
 
     fun anchors(today: LocalDate): List<Anchor> {

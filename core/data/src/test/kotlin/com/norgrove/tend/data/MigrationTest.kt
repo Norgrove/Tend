@@ -87,4 +87,37 @@ class MigrationTest {
         }
         db.close()
     }
+
+    @Test fun threeToFourKeepsEverythingAndAddsProjects() {
+        helper.createDatabase(name, 3).use { db ->
+            db.execSQL("INSERT INTO Profile (id, name, startedOn, nudgesOn) VALUES (0, 'Jake', '2026-11-29', 1)")
+            db.execSQL("INSERT INTO UpkeepItem (id, name, everyDays, lastDone, needsBooking, sortOrder, createdOn, retiredOn) VALUES (1, 'Haircut', 42, NULL, 1, 0, '2026-12-01', NULL)")
+            db.execSQL("INSERT INTO CheckIn (weekStart, feel, note, summary, finishedAt) VALUES ('2026-11-30', 'Good', '', 'Up at 7:30.', 0)")
+        }
+        helper.runMigrationsAndValidate(name, 4, true, TendDatabase.MIGRATION_3_4).close()
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), TendDatabase::class.java, name)
+            .addMigrations(*TendDatabase.MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        runBlocking {
+            val dao = db.dao()
+            assertEquals("Haircut", dao.allUpkeep().single().name)
+            assertEquals(1, dao.allCheckIns().size)
+            assertTrue(dao.projectsNow().isEmpty() && dao.seasonsNow().isEmpty())
+            val repo = TendRepository(dao, java.time.Clock.systemUTC())
+            val season = repo.saveSeason(com.norgrove.tend.data.db.Season(name = "Sabbatical", kind = com.norgrove.tend.rules.SeasonKind.TIME_OFF, start = java.time.LocalDate.of(2027, 4, 1), end = java.time.LocalDate.of(2027, 4, 30), createdOn = java.time.LocalDate.of(2026, 12, 3)))
+            val id = repo.saveProject(
+                com.norgrove.tend.data.db.Project(
+                    name = "Learn to drive", why = "Being able to just go.", state = com.norgrove.tend.rules.ProjectState.ACTIVE,
+                    targetDate = null, seasonId = season, obstacle = "The extension takes over", ifHard = "I'll get the admin done in December.",
+                    createdOn = java.time.LocalDate.of(2026, 12, 3), changedOn = java.time.LocalDate.of(2026, 12, 3),
+                ),
+            )
+            repo.addStep(id, "Check you have a provisional licence")
+            repo.addStep(id, "Book your theory test")
+            assertEquals(listOf(0, 1), dao.stepsNow().map { it.sortOrder })
+            assertEquals(season, dao.projectsNow().single().seasonId)
+        }
+        db.close()
+    }
 }

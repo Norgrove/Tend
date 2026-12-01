@@ -150,3 +150,55 @@ data class AnchorWeek(
     @Serializable(LocalDateSerializer::class) val weekStart: LocalDate,
     val days: Set<DayOfWeek>,
 )
+
+/** A goal with an end. States, never deletions: active, up next, waiting, resting, done. */
+@Serializable
+@Entity
+data class Project(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** "Picture it done": in Jake's words. */
+    val why: String,
+    val state: com.norgrove.tend.rules.ProjectState,
+    @Serializable(LocalDateSerializer::class) val targetDate: LocalDate?,
+    /** Pinned to a season: the target follows it. */
+    val seasonId: Long?,
+    /** "What's most likely to get in the way?" */
+    val obstacle: String,
+    /** "If it gets hard": the plan for when it does. */
+    val ifHard: String,
+    val waitingOn: String? = null,
+    @Serializable(LocalDateSerializer::class) val waitingSince: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) val nudgeOn: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) val createdOn: LocalDate,
+    @Serializable(LocalDateSerializer::class) val changedOn: LocalDate,
+    val sortOrder: Int = 0,
+)
+
+/** One action inside a project. */
+@Serializable
+@Entity(indices = [Index("projectId"), Index("plannedOn")])
+data class Step(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val projectId: Long,
+    val sortOrder: Int,
+    val text: String,
+    /** A short hint under the step: "Wallet first, then GOV.UK." */
+    val hint: String = "",
+    @Serializable(LocalDateSerializer::class) val doneOn: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) val plannedOn: LocalDate? = null,
+    @Serializable(LocalDateSerializer::class) val createdOn: LocalDate,
+)
+
+/** A stretch of life with dates. */
+@Serializable
+@Entity
+data class Season(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val kind: com.norgrove.tend.rules.SeasonKind,
+    @Serializable(LocalDateSerializer::class) val start: LocalDate,
+    @Serializable(LocalDateSerializer::class) val end: LocalDate,
+    val confirmed: Boolean = true,
+    @Serializable(LocalDateSerializer::class) val createdOn: LocalDate,
+)

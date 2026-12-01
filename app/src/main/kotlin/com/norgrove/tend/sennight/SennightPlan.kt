@@ -52,7 +52,7 @@ data class SennightPlan(
             val today = now.toLocalDate()
             val sunday = Sennight.dayOf(today)
             val nextMonday = Sennight.nextWeekStart(today)
-            val pattern = snap.week.toWeek()
+            val pattern = snap.pattern()
             val events = snap.activities.map { it.toEvent(zone) }
             val anchors = snap.anchorSpecs()
             val wakes = snap.activities.filter { it.kind == ActivityKind.WOKE }.groupBy { it.forDate }
@@ -71,7 +71,12 @@ data class SennightPlan(
                 upkeep = upkeep,
                 thoughts = thoughts,
                 planned = Sennight.planned(anchors, nextMonday).map { Planned(it.id, it.name, it.daysOn(nextMonday)) },
-                wake = Sennight.wake(snap.ramp, pattern, wakes, sunday),
+                // Time off holds the wake time: nothing to step while the days are your own.
+                wake = if (com.norgrove.tend.rules.Seasons.on(nextMonday, snap.seasonSpecs(), com.norgrove.tend.rules.SeasonKind.TIME_OFF) != null) {
+                    Sennight.Wake(snap.ramp.homeTarget, "It's time off, so this holds at ${com.norgrove.tend.rules.Copy.time(snap.ramp.homeTarget)}.")
+                } else {
+                    Sennight.wake(snap.ramp, pattern, wakes, sunday)
+                },
                 currentWake = snap.ramp.homeTarget,
             )
         }

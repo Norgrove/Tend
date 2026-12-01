@@ -12,6 +12,9 @@ import com.norgrove.tend.data.db.CheckIn
 import com.norgrove.tend.data.db.LooseEndItem
 import com.norgrove.tend.data.db.Thought
 import com.norgrove.tend.data.db.UpkeepItem
+import com.norgrove.tend.data.db.Project
+import com.norgrove.tend.data.db.Season
+import com.norgrove.tend.data.db.Step
 import com.norgrove.tend.rules.AnchorSpec
 import com.norgrove.tend.rules.LooseEnds
 import com.norgrove.tend.rules.Upkeep
@@ -39,9 +42,20 @@ data class TendSnapshot(
     val upkeep: List<UpkeepItem> = emptyList(),
     val looseEnds: List<LooseEndItem> = emptyList(),
     val anchorWeeks: List<AnchorWeek> = emptyList(),
+    val projects: List<Project> = emptyList(),
+    val steps: List<Step> = emptyList(),
+    val seasons: List<Season> = emptyList(),
 ) {
+    fun seasonSpecs() = seasons.map { it.toSpec() }
+
+    /** The week pattern with time-off seasons turning office days into home days. */
+    fun pattern() = com.norgrove.tend.rules.Seasons.pattern(week.toWeek(), seasonSpecs())
+
     /** Anchors for the rules, with any days chosen in Sennight for a week. */
     fun anchorSpecs(): List<AnchorSpec> = anchors.map { it.toSpec(anchorWeeks) }
+
+    /** Anchors for a given day, paused if an away season covers it. */
+    fun anchorSpecsOn(date: LocalDate): List<AnchorSpec> = com.norgrove.tend.rules.Seasons.anchors(anchorSpecs(), seasonSpecs(), date)
 }
 
 /**
@@ -75,8 +89,10 @@ class TendRepository @Inject constructor(
         dao.upkeep(),
         dao.looseEndsSince(today().minusDays(window)),
         dao.anchorWeeksSince(today().minusDays(window)),
-    ) { snap, upkeep, ends, weeks -> snap.copy(upkeep = upkeep, looseEnds = ends, anchorWeeks = weeks) }
-        .distinctUntilChanged()
+        combine(dao.projects(), dao.steps(), dao.seasons()) { p, st, se -> Triple(p, st, se) },
+    ) { snap, upkeep, ends, weeks, (projects, steps, seasons) ->
+        snap.copy(upkeep = upkeep, looseEnds = ends, anchorWeeks = weeks, projects = projects, steps = steps, seasons = seasons)
+    }.distinctUntilChanged()
 
     suspend fun snapshotNow(): TendSnapshot = TendSnapshot(
         dao.profileNow(),
@@ -87,6 +103,9 @@ class TendRepository @Inject constructor(
         dao.allUpkeep().filter { it.retiredOn == null },
         dao.looseEndsSinceNow(today().minusDays(window)),
         dao.anchorWeeksSinceNow(today().minusDays(window)),
+        dao.projectsNow(),
+        dao.stepsNow(),
+        dao.seasonsNow(),
     )
 
     fun isSetUp(): Flow<Boolean?> = dao.profile().map { it?.startedOn != null }
@@ -215,6 +234,32 @@ class TendRepository @Inject constructor(
         end.upkeepId?.let { setRef(Upkeep.ref(it), end.date, done) }
     }
 
+    // Projects and seasons
+
+    suspend fun saveProject(p: Project): Long {
+        val toSave = if (p.id == 0L) p.copy(sortOrder = dao.nextProjectOrder(), createdOn = today(), changedOn = today()) else p.copy(changedOn = today())
+        return dao.upsertProject(toSave).let { if (p.id == 0L) it else p.id }
+    }
+
+    suspend fun addStep(projectId: Long, text: String, hint: String = ""): Long =
+        dao.upsertStep(Step(projectId = projectId, sortOrder = dao.nextStepOrder(projectId), text = text.trim(), hint = hint.trim(), createdOn = today()))
+
+    suspend fun saveStep(s: Step) = dao.upsertStep(s)
+
+    /** A step done on [date], wherever it was ticked. Planned days are kept as they were. */
+    suspend fun stepDone(s: Step, done: Boolean, date: LocalDate = today()) =
+        dao.upsertStep(s.copy(doneOn = if (done) date else null))
+
+    suspend fun planStep(s: Step, date: LocalDate?) = dao.upsertStep(s.copy(plannedOn = date))
+
+    suspend fun saveSeason(s: Season): Long =
+        dao.upsertSeason(if (s.id == 0L) s.copy(createdOn = today()) else s).let { if (s.id == 0L) it else s.id }
+
+    suspend fun deleteSeason(id: Long) = dao.deleteSeason(id)
+
+    /** Sorting a thought into a new project's first idea: it becomes a project waiting in Up next. */
+    suspend fun thoughtToSeasonDone(thought: Thought) = dao.setThoughtTurnedInto(thought.id, "season")
+
     // Sennight
 
     fun checkIn(weekStart: LocalDate): Flow<CheckIn?> = dao.checkIn(weekStart)
@@ -257,7 +302,7 @@ class TendRepository @Inject constructor(
         val snap = snapshotNow()
         val due = WakeRamp.dueEvaluation(snap.ramp, java.time.LocalDateTime.now(clock)) ?: return null
         val wakes = wakeTimes(snap.activities)
-        val decision = WakeRamp.evaluate(snap.ramp, snap.week.toWeek(), wakes, due)
+        val decision = com.norgrove.tend.rules.Seasons.evaluateRamp(snap.ramp, snap.week.toWeek(), wakes, due, snap.seasonSpecs())
         dao.upsertRamp(decision.state.toEntity())
         return decision
     }

@@ -8,8 +8,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [DayPattern::class, WakeRamp::class, Anchor::class, Activity::class, Profile::class, Thought::class,
-        UpkeepItem::class, LooseEndItem::class, CheckIn::class, AnchorWeek::class],
-    version = 3,
+        UpkeepItem::class, LooseEndItem::class, CheckIn::class, AnchorWeek::class,
+        Project::class, Step::class, Season::class],
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -64,6 +65,27 @@ abstract class TendDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        /** Phase 4: projects, their steps, and seasons. Nothing is seeded: they're told in setup. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `Project` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `why` TEXT NOT NULL, " +
+                        "`state` TEXT NOT NULL, `targetDate` TEXT, `seasonId` INTEGER, `obstacle` TEXT NOT NULL, `ifHard` TEXT NOT NULL, `waitingOn` TEXT, " +
+                        "`waitingSince` TEXT, `nudgeOn` TEXT, `createdOn` TEXT NOT NULL, `changedOn` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `Step` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `projectId` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, " +
+                        "`text` TEXT NOT NULL, `hint` TEXT NOT NULL, `doneOn` TEXT, `plannedOn` TEXT, `createdOn` TEXT NOT NULL)",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_Step_projectId` ON `Step` (`projectId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_Step_plannedOn` ON `Step` (`plannedOn`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `Season` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`start` TEXT NOT NULL, `end` TEXT NOT NULL, `confirmed` INTEGER NOT NULL, `createdOn` TEXT NOT NULL)",
+                )
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }

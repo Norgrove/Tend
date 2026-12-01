@@ -17,10 +17,17 @@ data class DaySpec(
     val commute: String? = null,
 )
 
-data class WeekPattern(val days: Map<DayOfWeek, DaySpec>) {
-    fun typeOf(date: LocalDate): DayType = days[date.dayOfWeek]?.type ?: defaultType(date.dayOfWeek)
+data class WeekPattern(
+    val days: Map<DayOfWeek, DaySpec>,
+    /** Days a time-off season turns into home days. */
+    val homeOn: (LocalDate) -> Boolean = { false },
+) {
+    fun typeOf(date: LocalDate): DayType = spec(date).type
 
-    fun spec(date: LocalDate): DaySpec = days[date.dayOfWeek] ?: DaySpec(date.dayOfWeek, defaultType(date.dayOfWeek))
+    fun spec(date: LocalDate): DaySpec {
+        val base = days[date.dayOfWeek] ?: DaySpec(date.dayOfWeek, defaultType(date.dayOfWeek))
+        return if (homeOn(date) && base.type == DayType.OFFICE) base.copy(type = DayType.HOME, fixedWake = null, commute = null) else base
+    }
 
     private fun defaultType(d: DayOfWeek) =
         if (d == DayOfWeek.SATURDAY || d == DayOfWeek.SUNDAY) DayType.WEEKEND else DayType.HOME
@@ -47,11 +54,15 @@ data class AnchorSpec(
     val createdOn: LocalDate = LocalDate.MIN,
     /** Days chosen in Sennight for one week, keyed by that week's Monday. Other weeks use [days]. */
     val weekDays: Map<LocalDate, Set<DayOfWeek>> = emptyMap(),
+    /** An away season: paused for its length. */
+    val awayFrom: LocalDate? = null,
+    val awayUntil: LocalDate? = null,
 ) {
     fun daysOn(date: LocalDate): Set<DayOfWeek> = weekDays[Sennight.weekStart(date)] ?: days
 
     fun isActiveOn(date: LocalDate): Boolean =
-        !date.isBefore(createdOn) && (pausedUntil == null || !date.isBefore(pausedUntil))
+        !date.isBefore(createdOn) && (pausedUntil == null || !date.isBefore(pausedUntil)) &&
+            !(awayFrom != null && awayUntil != null && !date.isBefore(awayFrom) && !date.isAfter(awayUntil))
 }
 
 enum class EventKind { DONE, UNDONE, WOKE, REST_DAY, SWAPPED }

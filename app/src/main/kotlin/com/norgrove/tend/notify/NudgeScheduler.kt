@@ -41,7 +41,7 @@ class NudgeScheduler @Inject constructor(
         val profile = snap.profile
         if (profile?.nudgesOn != true || profile.startedOn == null) return
         val now = LocalDateTime.now(java.time.Clock.system(repo.zone))
-        val day = Schedule.on(now.toLocalDate(), snap.anchorSpecs(), snap.activities.map { it.toEvent(repo.zone) })
+        val day = Schedule.on(now.toLocalDate(), snap.anchorSpecsOn(now.toLocalDate()), snap.activities.map { it.toEvent(repo.zone) })
         Nudges.plan(day, now).forEach { n ->
             val request = OneTimeWorkRequestBuilder<NudgeWorker>()
                 .setInitialDelay(Duration.between(now, n.at).toMillis(), TimeUnit.MILLISECONDS)
@@ -81,7 +81,7 @@ class NudgeWorker @AssistedInject constructor(
         if (date != now.toLocalDate() || Nudges.isQuiet(now.toLocalTime())) return Result.success()
         val snap = repo.snapshotNow()
         if (snap.profile?.nudgesOn != true) return Result.success()
-        val item = Schedule.on(date, snap.anchorSpecs(), snap.activities.map { it.toEvent(repo.zone) })
+        val item = Schedule.on(date, snap.anchorSpecsOn(date), snap.activities.map { it.toEvent(repo.zone) })
             .firstOrNull { it.anchor.id == anchorId } ?: return Result.success()
         if (!item.isToDo) return Result.success()
         Notifications.postNudge(applicationContext, anchorId, date, inputData.getString(TITLE).orEmpty(), inputData.getString(TEXT).orEmpty())

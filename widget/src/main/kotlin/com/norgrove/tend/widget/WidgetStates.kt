@@ -40,7 +40,7 @@ data class WeekState(val days: List<WidgetDay>, val spoken: String)
 object WidgetStates {
     fun nextUp(snap: TendSnapshot, now: LocalDateTime, zone: ZoneId): NextUpState {
         val today = now.toLocalDate()
-        val anchors = snap.anchorSpecs()
+        val anchors = snap.anchorSpecsOn(now.toLocalDate())
         val events = snap.activities.map { it.toEvent(zone) }
         when (val next = NextUp.pick(Schedule.on(today, anchors, events), now)) {
             is NextUp.Anchor -> {
@@ -65,7 +65,7 @@ object WidgetStates {
 
     fun week(snap: TendSnapshot, now: LocalDateTime, zone: ZoneId): WeekState {
         val today = now.toLocalDate()
-        val anchors = snap.anchorSpecs()
+        val anchors = snap.anchorSpecsOn(now.toLocalDate())
         val events = snap.activities.map { it.toEvent(zone) }
         val started = snap.profile?.startedOn ?: today
         val comeback = Comeback.isComebackDay(today, anchors, events, started)

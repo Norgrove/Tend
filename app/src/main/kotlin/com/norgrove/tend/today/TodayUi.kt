@@ -124,18 +124,18 @@ object TodayBuilder {
         optimistic: Map<Long, Boolean> = emptyMap(),
     ): TodayUi {
         val today = now.toLocalDate()
-        val anchors = snap.anchorSpecs()
+        val anchors = snap.anchorSpecsOn(today)
         val events = applyOptimistic(events(snap, zone), optimistic, today, now)
         val day = Schedule.on(today, anchors, events)
         val started = snap.profile?.startedOn ?: today
         val comeback = Comeback.isComebackDay(today, anchors, events, started)
         val discs = WeekStrip.week(today, anchors, events, started, comeback)
-        val pattern = snap.week.toWeek()
+        val pattern = snap.pattern()
 
         val next = NextUp.pick(day, now)
         val heroId = (next as? NextUp.Anchor)?.item?.anchor?.id
         val hero = when (next) {
-            is NextUp.Anchor -> heroFor(next, smallestChosen)
+            is NextUp.Anchor -> heroFor(next, smallestChosen, busy = com.norgrove.tend.rules.Seasons.isBusy(today, snap.seasonSpecs()))
             NextUp.AllDone -> HeroUi.AllDone
             NextUp.Empty -> null
         }
@@ -176,10 +176,11 @@ object TodayBuilder {
         }
     }
 
-    private fun heroFor(next: NextUp.Anchor, chosen: Set<Long>): HeroUi.Anchor {
+    /** In a busy season the smallest version comes first; the button then offers the full one back. */
+    private fun heroFor(next: NextUp.Anchor, chosen: Set<Long>, busy: Boolean = false): HeroUi.Anchor {
         val a = next.item.anchor
         val smallestButton = Copy.smallestButton(a)
-        val isChosen = a.id in chosen && smallestButton != null
+        val isChosen = ((a.id in chosen) != busy) && smallestButton != null
         return HeroUi.Anchor(
             anchorId = a.id,
             label = next.label,

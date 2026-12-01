@@ -19,6 +19,11 @@ class Converters {
     @TypeConverter fun instantToLong(i: Instant?): Long? = i?.toEpochMilli()
     @TypeConverter fun longToInstant(l: Long?): Instant? = l?.let(Instant::ofEpochMilli)
 
+    @TypeConverter fun projectStateToString(s: com.norgrove.tend.rules.ProjectState): String = s.name
+    @TypeConverter fun stringToProjectState(s: String) = com.norgrove.tend.rules.ProjectState.valueOf(s)
+    @TypeConverter fun seasonKindToString(k: com.norgrove.tend.rules.SeasonKind): String = k.name
+    @TypeConverter fun stringToSeasonKind(s: String) = com.norgrove.tend.rules.SeasonKind.valueOf(s)
+
     /** Days as a compact "1,4,5" (ISO weekday numbers). */
     @TypeConverter fun daysToString(days: Set<DayOfWeek>): String = days.sorted().joinToString(",") { it.value.toString() }
     @TypeConverter fun stringToDays(s: String): Set<DayOfWeek> =

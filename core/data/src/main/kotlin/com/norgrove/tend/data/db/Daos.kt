@@ -139,6 +139,50 @@ interface TendDao {
 
     @Upsert suspend fun upsertAnchorWeeks(items: List<AnchorWeek>)
 
+    // Projects, steps, seasons
+
+    @Query("SELECT * FROM Project ORDER BY sortOrder, id")
+    fun projects(): Flow<List<Project>>
+
+    @Query("SELECT * FROM Project ORDER BY sortOrder, id")
+    suspend fun projectsNow(): List<Project>
+
+    @Upsert suspend fun upsertProject(p: Project): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertProjects(items: List<Project>)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM Project")
+    suspend fun nextProjectOrder(): Int
+
+    @Query("SELECT * FROM Step ORDER BY projectId, sortOrder, id")
+    fun steps(): Flow<List<Step>>
+
+    @Query("SELECT * FROM Step ORDER BY projectId, sortOrder, id")
+    suspend fun stepsNow(): List<Step>
+
+    @Upsert suspend fun upsertStep(s: Step): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSteps(items: List<Step>)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM Step WHERE projectId = :projectId")
+    suspend fun nextStepOrder(projectId: Long): Int
+
+    @Query("SELECT * FROM Season ORDER BY start, id")
+    fun seasons(): Flow<List<Season>>
+
+    @Query("SELECT * FROM Season ORDER BY start, id")
+    suspend fun seasonsNow(): List<Season>
+
+    @Upsert suspend fun upsertSeason(s: Season): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSeasons(items: List<Season>)
+
+    @Query("DELETE FROM Season WHERE id = :id") suspend fun deleteSeason(id: Long)
+
+    @Query("DELETE FROM Project") suspend fun clearProjects()
+    @Query("DELETE FROM Step") suspend fun clearSteps()
+    @Query("DELETE FROM Season") suspend fun clearSeasons()
+
     @Query("DELETE FROM UpkeepItem") suspend fun clearUpkeep()
     @Query("DELETE FROM LooseEndItem") suspend fun clearLooseEnds()
     @Query("DELETE FROM CheckIn") suspend fun clearCheckIns()
@@ -163,7 +207,11 @@ interface TendDao {
         looseEnds: List<LooseEndItem> = emptyList(),
         checkIns: List<CheckIn> = emptyList(),
         anchorWeeks: List<AnchorWeek> = emptyList(),
+        projects: List<Project> = emptyList(),
+        steps: List<Step> = emptyList(),
+        seasons: List<Season> = emptyList(),
     ) {
+        clearProjects(); clearSteps(); clearSeasons()
         clearActivities(); clearAnchors(); clearDayPatterns(); clearRamp(); clearProfile(); clearThoughts()
         clearUpkeep(); clearLooseEnds(); clearCheckIns(); clearAnchorWeeks()
         profile?.let { upsertProfile(it) }
@@ -176,5 +224,8 @@ interface TendDao {
         insertLooseEnds(looseEnds)
         insertCheckIns(checkIns)
         upsertAnchorWeeks(anchorWeeks)
+        insertProjects(projects)
+        insertSteps(steps)
+        insertSeasons(seasons)
     }
 }

@@ -5,6 +5,9 @@ import com.norgrove.tend.data.db.ActivityKind
 import com.norgrove.tend.data.db.Anchor
 import com.norgrove.tend.data.db.DayPattern
 import com.norgrove.tend.data.db.AnchorWeek
+import com.norgrove.tend.data.db.Project
+import com.norgrove.tend.data.db.Season
+import com.norgrove.tend.data.db.Step
 import com.norgrove.tend.data.db.LooseEndItem
 import com.norgrove.tend.data.db.UpkeepItem
 import com.norgrove.tend.data.db.WakeRamp
@@ -50,3 +53,9 @@ fun Activity.toEvent(zone: ZoneId) = Event(
 )
 
 val ActivityKind.isState get() = this != ActivityKind.WOKE
+
+fun Project.toSpec() = com.norgrove.tend.rules.ProjectSpec(id, name, state, targetDate, seasonId, nudgeOn)
+
+fun Step.toSpec() = com.norgrove.tend.rules.StepSpec(id, projectId, sortOrder, text, doneOn, plannedOn)
+
+fun Season.toSpec() = com.norgrove.tend.rules.SeasonSpec(id, name, kind, start, end, confirmed)

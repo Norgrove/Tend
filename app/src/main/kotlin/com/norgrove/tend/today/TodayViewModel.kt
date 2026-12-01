@@ -92,7 +92,8 @@ class TodayViewModel @Inject constructor(
 
     /** The hero's Done: the smallest version if it was chosen. */
     fun heroDone(anchorId: Long) {
-        val smallest = anchorId in smallestChosen.value
+        val busy = latestSnapshot?.let { com.norgrove.tend.rules.Seasons.isBusy(today(), it.seasonSpecs()) } ?: false
+        val smallest = (anchorId in smallestChosen.value) != busy
         setDone(anchorId, true, smallest)
         smallestChosen.update { it - anchorId }
     }

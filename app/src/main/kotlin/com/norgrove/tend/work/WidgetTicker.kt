@@ -23,7 +23,7 @@ object WidgetTicker {
     suspend fun schedule(context: Context, repo: TendRepository) {
         val now = LocalDateTime.now(java.time.Clock.system(repo.zone))
         val snap = repo.snapshotNow()
-        val day = Schedule.on(now.toLocalDate(), snap.anchorSpecs(), snap.activities.map { it.toEvent(repo.zone) })
+        val day = Schedule.on(now.toLocalDate(), snap.anchorSpecsOn(now.toLocalDate()), snap.activities.map { it.toEvent(repo.zone) })
         val nextCue = day.mapNotNull { it.anchor.cueTime?.let { t -> now.toLocalDate().atTime(t) } }.filter { it.isAfter(now) }.minOrNull()
         val midnight = now.toLocalDate().plusDays(1).atStartOfDay().plusMinutes(1)
         val at = nextCue ?: midnight

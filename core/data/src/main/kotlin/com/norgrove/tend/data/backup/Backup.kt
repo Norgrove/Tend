@@ -2,6 +2,9 @@ package com.norgrove.tend.data.backup
 
 import com.norgrove.tend.data.db.Activity
 import com.norgrove.tend.data.db.AnchorWeek
+import com.norgrove.tend.data.db.Project
+import com.norgrove.tend.data.db.Season
+import com.norgrove.tend.data.db.Step
 import com.norgrove.tend.data.db.CheckIn
 import com.norgrove.tend.data.db.LooseEndItem
 import com.norgrove.tend.data.db.UpkeepItem
@@ -33,10 +36,14 @@ data class TendExport(
     val looseEnds: List<LooseEndItem> = emptyList(),
     val checkIns: List<CheckIn> = emptyList(),
     val anchorWeeks: List<AnchorWeek> = emptyList(),
+    /** Added in version 4. */
+    val projects: List<Project> = emptyList(),
+    val steps: List<Step> = emptyList(),
+    val seasons: List<Season> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "tend"
-        const val VERSION = 3
+        const val VERSION = 4
     }
 }
 
@@ -71,12 +78,15 @@ class Backup @Inject constructor(private val dao: TendDao) {
             looseEnds = dao.allLooseEnds(),
             checkIns = dao.allCheckIns(),
             anchorWeeks = dao.allAnchorWeeks(),
+            projects = dao.projectsNow(),
+            steps = dao.stepsNow(),
+            seasons = dao.seasonsNow(),
         ),
     )
 
     /** Replaces everything with the file's contents, all at once. */
     suspend fun import(text: String) {
         val e = decode(text)
-        dao.replaceAll(e.profile, e.ramp, e.week, e.anchors, e.activity, e.thoughts, e.upkeep, e.looseEnds, e.checkIns, e.anchorWeeks)
+        dao.replaceAll(e.profile, e.ramp, e.week, e.anchors, e.activity, e.thoughts, e.upkeep, e.looseEnds, e.checkIns, e.anchorWeeks, e.projects, e.steps, e.seasons)
     }
 }

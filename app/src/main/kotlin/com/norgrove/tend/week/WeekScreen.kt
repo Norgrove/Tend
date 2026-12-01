@@ -120,7 +120,7 @@ data class WeekUi(
 object WeekBuilder {
     fun build(snap: TendSnapshot, thoughts: List<Thought>, checkIn: CheckIn?, now: LocalDateTime, zone: java.time.ZoneId): WeekUi {
         val today = now.toLocalDate()
-        val pattern = snap.week.toWeek()
+        val pattern = snap.pattern()
         val events = snap.activities.map { it.toEvent(zone) }
         val waiting = thoughts.size
         val card = if (checkIn != null) {

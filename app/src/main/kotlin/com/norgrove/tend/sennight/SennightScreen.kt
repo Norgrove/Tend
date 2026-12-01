@@ -113,6 +113,10 @@ fun SennightRoute(onClose: () -> Unit, onSeason: (Long, String?) -> Unit = { _, 
             onPickBackUp = { haptics.toggleOn(); vm.pickBackUp(it) },
             onStillOn = { haptics.toggleOn(); vm.stillOn(it) },
             onSeason = onSeason,
+            onUseSuggestion = { t, sug -> haptics.toggleOn(); vm.useSuggestion(t, sug) { name -> onSeason(0L, name) } },
+            onReflect = vm::askForReflection,
+            onKeepReflection = { haptics.confirm(); vm.keepReflection() },
+            claudeOn = vm.claudeOn,
             onShare = {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.shareText())
                 context.startActivity(Intent.createChooser(send, null))
@@ -150,6 +154,10 @@ data class SennightActions(
     val onPickBackUp: (Long) -> Unit = {},
     val onStillOn: (Long) -> Unit = {},
     val onSeason: (Long, String?) -> Unit = { _, _ -> },
+    val onUseSuggestion: (Thought, com.norgrove.tend.ai.SortSuggestion) -> Unit = { _, _ -> },
+    val onReflect: () -> Unit = {},
+    val onKeepReflection: () -> Unit = {},
+    val claudeOn: Boolean = false,
 )
 
 /**
@@ -196,7 +204,10 @@ fun SennightContent(plan: SennightPlan, state: SennightState, note: TextFieldSta
                     Step.PROJECTS.name -> ProjectsStep(plan, state, actions)
                     Step.AHEAD.name -> AheadStep(plan, state, actions)
                     Step.NEXT_WEEK.name -> NextWeek(plan, state, actions)
-                    Step.SORTED.name -> Sorted(sortedLine, actions.onShare)
+                    Step.SORTED.name -> {
+                        Sorted(sortedLine, actions.onShare)
+                        if (actions.claudeOn) ReflectionCard(state, actions)
+                    }
                 }
             }
         }
@@ -388,6 +399,8 @@ private fun DayChoice(nextMonday: LocalDate, modifier: Modifier = Modifier, onPi
 private fun Sorting(plan: SennightPlan, state: SennightState, actions: SennightActions) {
     val colors = MaterialTheme.colorScheme
     StepTitle("Sort your thoughts")
+    if (state.asking) Text("Asking Claude…", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+    state.aiLine?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
     val left = plan.thoughts.filter { it.id !in state.sorted }
     if (left.isEmpty()) {
         Text("All sorted.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
@@ -405,6 +418,7 @@ private fun Sorting(plan: SennightPlan, state: SennightState, actions: SennightA
             verticalArrangement = Arrangement.spacedBy(TendSpacing.card),
         ) {
             Text(t.text, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+            state.suggestions[t.id]?.let { sug -> Suggestion(sug) { actions.onUseSuggestion(t, sug) } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(TendSpacing.group), verticalArrangement = Arrangement.spacedBy(TendSpacing.group)) {
                 val open = state.choosingFor == t.id
                 TendChip("Give it a day", selected = open && state.choosing == "day", onClick = { actions.onChoose(t.id, "day") })
@@ -493,6 +507,57 @@ private fun AheadStep(plan: SennightPlan, state: SennightState, actions: Sennigh
         }
     }
     TendOutlinedButton("Add something coming up", { actions.onSeason(0L, null) }, icon = TendIcons.Plus, contentColor = colors.primary)
+}
+
+/** "A thought from Claude": one observation and one suggestion, kept only if Jake wants it. */
+@Composable
+private fun ReflectionCard(state: SennightState, actions: SennightActions) {
+    val colors = MaterialTheme.colorScheme
+    val r = state.reflection
+    when {
+        r != null -> Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(TendRadius.cornerExtraLarge)).background(colors.secondaryContainer).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(TendSpacing.group),
+        ) {
+            Text("A thought from Claude", style = MaterialTheme.typography.labelMedium, color = colors.onSecondaryContainer)
+            Text(r.observation, style = MaterialTheme.typography.bodyLarge, color = colors.onSecondaryContainer)
+            Text(r.suggestion, style = MaterialTheme.typography.bodyLarge, color = colors.onSecondaryContainer)
+            if (state.reflectionKept) {
+                Text("Kept with this week.", style = MaterialTheme.typography.bodyMedium, color = colors.onSecondaryContainer)
+            } else {
+                TendOutlinedButton("Keep it", actions.onKeepReflection, contentColor = colors.onSecondaryContainer)
+            }
+        }
+        state.asking -> Text("Asking Claude…", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        else -> {
+            state.aiLine?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+            TendOutlinedButton("A thought from Claude", actions.onReflect, contentColor = colors.primary)
+        }
+    }
+}
+
+/** Claude's suggestion for one thought, with one tap to take it. */
+@Composable
+private fun Suggestion(s: com.norgrove.tend.ai.SortSuggestion, onUse: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val what = when (s.choice) {
+        "day" -> s.day.ifBlank { "A day next week" }
+        "upkeep" -> Upkeep.interval((s.everyWeeks.coerceIn(1, 52)) * 7)
+        "project" -> "A project"
+        "season" -> "A season"
+        "clear" -> Copy.CLEAR
+        else -> "Keep for next week"
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(TendRadius.cornerLarge)).background(colors.secondaryContainer).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Claude suggests: $what", style = MaterialTheme.typography.labelLarge, color = colors.onSecondaryContainer)
+            if (s.why.isNotBlank()) Text(s.why, style = MaterialTheme.typography.bodyMedium, color = colors.onSecondaryContainer)
+        }
+        androidx.compose.material3.TextButton(onClick = onUse) { Text("Use it") }
+    }
 }
 
 @Composable

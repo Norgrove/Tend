@@ -50,8 +50,10 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onEditWeek: () -> Unit,
     onEditAnchor: (Long) -> Unit,
+    onClaude: () -> Unit = {},
     vm: SettingsViewModel = hiltViewModel(),
 ) {
+    val claudeLine by vm.claudeLine.collectAsStateWithLifecycle()
     val ui by vm.state.collectAsStateWithLifecycle()
     val sleep by vm.sleepAccess.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -97,6 +99,8 @@ fun SettingsScreen(
         },
         onExport = { exporter.launch("tend-${LocalDate.now()}.json") },
         onImport = { confirmImport = true },
+        claudeLine = claudeLine,
+        onClaude = onClaude,
     )
 
     if (confirmImport) {
@@ -136,6 +140,8 @@ fun SettingsContent(
     onNotificationSettings: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
+    claudeLine: String = "Off",
+    onClaude: () -> Unit = {},
 ) {
     val s = ui
     PushedScreen(title = "Settings", onBack = onBack) {
@@ -188,6 +194,11 @@ fun SettingsContent(
             GroupedRow("Notification settings", onClick = onNotificationSettings)
         }
 
+        SectionHeading("Claude", inset = false)
+        GroupedList {
+            GroupedRow("Claude", detail = claudeLine, onClick = onClaude)
+        }
+
         SectionHeading("Export", inset = false)
         GroupedList {
             GroupedRow("Export everything", detail = "One file you can keep", onClick = onExport)
@@ -197,7 +208,7 @@ fun SettingsContent(
 
         SectionHeading("About", inset = false)
         GroupedList {
-            GroupedRow("Tend", detail = "Version ${BuildConfig.VERSION_NAME}. Everything stays on this phone.")
+            GroupedRow("Tend", detail = "Version ${BuildConfig.VERSION_NAME}. Everything stays on this phone, unless you ask Claude.")
             GroupedDivider()
             GroupedRow("Fonts", detail = "Young Serif and Figtree, under the SIL Open Font License")
         }

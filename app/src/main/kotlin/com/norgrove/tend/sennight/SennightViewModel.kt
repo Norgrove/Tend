@@ -46,10 +46,23 @@ data class SennightState(
     val choosingStep: Long? = null,
     val pickedUp: Set<Long> = emptySet(),
     val stillOn: Set<Long> = emptySet(),
+    /** Claude's suggestions for sorting, by thought, when Claude is on. */
+    val suggestions: Map<Long, com.norgrove.tend.ai.SortSuggestion> = emptyMap(),
+    val asking: Boolean = false,
+    /** A short line when Claude couldn't help, or null. */
+    val aiLine: String? = null,
+    val reflection: com.norgrove.tend.ai.Reflection? = null,
+    val reflectionKept: Boolean = false,
 )
 
 @HiltViewModel
-class SennightViewModel @Inject constructor(private val repo: TendRepository, private val clock: Clock) : ViewModel() {
+class SennightViewModel @Inject constructor(
+    private val repo: TendRepository,
+    private val clock: Clock,
+    private val ai: com.norgrove.tend.ai.AiJobs,
+    private val claude: com.norgrove.tend.ai.ClaudeKey,
+) : ViewModel() {
+    val claudeOn: Boolean get() = claude.on.value
     var plan: SennightPlan? by mutableStateOf(null)
         private set
     var state by mutableStateOf(SennightState())
@@ -99,7 +112,60 @@ class SennightViewModel @Inject constructor(private val repo: TendRepository, pr
         viewModelScope.launch { repo.tickUpkeep(id, repo.today(), done) }
     }
 
-    fun startSorting() = update { copy(sorting = true) }
+    fun startSorting() {
+        update { copy(sorting = true) }
+        if (claudeOn && state.suggestions.isEmpty()) askForSuggestions()
+    }
+
+    /** Claude suggests where each thought might go; Jake still taps each one. */
+    private fun askForSuggestions() {
+        val p = plan ?: return
+        val waiting = p.thoughts.filter { it.id !in state.sorted }
+        if (waiting.isEmpty()) return
+        update { copy(asking = true, aiLine = null) }
+        viewModelScope.launch {
+            try {
+                val s = ai.sort(waiting, p.nextMonday)
+                update { copy(asking = false, suggestions = s.associateBy { it.id }) }
+            } catch (e: com.norgrove.tend.ai.AiProblem) {
+                update { copy(asking = false, aiLine = e.kind.line) }
+            }
+        }
+    }
+
+    /** Taking Claude's suggestion for one thought: the same as tapping that choice. */
+    fun useSuggestion(t: Thought, s: com.norgrove.tend.ai.SortSuggestion, onSeason: (String) -> Unit) {
+        val p = plan ?: return
+        when (s.choice) {
+            "day" -> DayOfWeek.entries.firstOrNull { Copy.weekday(it) == s.day }?.let { giveADay(t, p.nextMonday.plusDays((it.value - 1).toLong())) } ?: keep(t)
+            "upkeep" -> makeUpkeep(t, (s.everyWeeks.coerceIn(1, 52)) * 7)
+            "project" -> makeProject(t)
+            "season" -> { makeSeason(t); onSeason(t.text) }
+            "clear" -> clear(t)
+            else -> keep(t)
+        }
+    }
+
+    /** One observation and one gentle suggestion about the week, when asked. */
+    fun askForReflection() {
+        val p = plan ?: return
+        update { copy(asking = true, aiLine = null) }
+        viewModelScope.launch {
+            try {
+                val r = ai.reflect(p.summary, state.feel, note.text.toString(), sortedLine)
+                update { copy(asking = false, reflection = r) }
+            } catch (e: com.norgrove.tend.ai.AiProblem) {
+                update { copy(asking = false, aiLine = e.kind.line) }
+            }
+        }
+    }
+
+    /** Kept with this week's check-in only if Jake chooses to. */
+    fun keepReflection() {
+        val r = state.reflection ?: return
+        update { copy(reflectionKept = true) }
+        viewModelScope.launch { repo.keepReflection(plan!!.weekStart, "${r.observation} ${r.suggestion}") }
+    }
     fun choose(thoughtId: Long, what: String?) = update {
         copy(choosingFor = thoughtId, choosing = if (choosingFor == thoughtId && choosing == what) null else what)
     }

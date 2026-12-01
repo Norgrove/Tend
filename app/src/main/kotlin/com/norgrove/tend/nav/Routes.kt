@@ -26,3 +26,5 @@ import kotlinx.serialization.Serializable
 
 /** A season: new when [seasonId] is 0, optionally named from a thought. */
 @Serializable data class SeasonRoute(val seasonId: Long = 0L, val prefill: String? = null) : NavKey
+
+@Serializable data object ClaudeRoute : NavKey

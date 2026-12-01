@@ -18,8 +18,8 @@ android {
         applicationId = "com.norgrove.tend"
         minSdk = 34
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.4.1"
+        versionCode = 15
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -63,6 +63,7 @@ roborazzi {
 dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:data"))
+    implementation(project(":core:ai"))
     implementation(project(":core:rules"))
     implementation(project(":widget"))
 

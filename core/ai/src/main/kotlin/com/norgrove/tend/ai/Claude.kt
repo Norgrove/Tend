@@ -62,14 +62,16 @@ interface Claude {
 
 /** The real thing: the Anthropic SDK, straight from the phone to the Claude API. */
 @Singleton
-class AnthropicClaude @Inject constructor(private val key: ClaudeKey) : Claude {
+class AnthropicClaude internal constructor(private val keyOf: () -> String?, private val baseUrl: String?) : Claude {
+    @Inject constructor(key: ClaudeKey) : this({ key.read() }, null)
+
     private var client: AnthropicClient? = null
     private var clientKey: String? = null
 
     private fun client(): AnthropicClient {
-        val k = key.read() ?: throw AiProblem(AiProblem.Kind.NO_KEY)
+        val k = keyOf() ?: throw AiProblem(AiProblem.Kind.NO_KEY)
         if (client == null || clientKey != k) {
-            client = AnthropicOkHttpClient.builder().apiKey(k).build()
+            client = AnthropicOkHttpClient.builder().apiKey(k).apply { baseUrl?.let { baseUrl(it) } }.maxRetries(1).build()
             clientKey = k
         }
         return client!!

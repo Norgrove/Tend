@@ -41,10 +41,16 @@ class SettingsViewModel @Inject constructor(
     private val backup: Backup,
     private val nudges: NudgeScheduler,
     private val refresher: DayRefresher,
+    private val claude: com.norgrove.tend.ai.ClaudeKey,
 ) : ViewModel() {
     val state: StateFlow<SettingsUi?> = combine(repo.week(), repo.ramp(), repo.anchors(), repo.profile()) { w, r, a, p ->
         SettingsUi(w, r, a, p?.nudgesOn ?: true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** "Off", or "On · about $0.04 this month". */
+    val claudeLine: StateFlow<String> = combine(claude.on, repo.usage()) { on, u ->
+        if (!on) "Off" else "On · ${com.norgrove.tend.ai.Spend.line(u?.costMicros ?: 0)} this month"
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "Off")
 
     private val _sleep = MutableStateFlow(SleepAccess.NOT_GRANTED)
     val sleepAccess: StateFlow<SleepAccess> = _sleep.asStateFlow()

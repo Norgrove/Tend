@@ -246,6 +246,11 @@ class TendRepository @Inject constructor(
 
     suspend fun saveStep(s: Step) = dao.upsertStep(s)
 
+    /** Where a step's fact came from, and when it was checked (a draft or a recheck Jake approved). */
+    suspend fun stepSource(id: Long, source: String, checkedOn: LocalDate, hint: String? = null) {
+        dao.stepsNow().firstOrNull { it.id == id }?.let { dao.upsertStep(it.copy(source = source, checkedOn = checkedOn, hint = hint ?: it.hint)) }
+    }
+
     /** A step done on [date], wherever it was ticked. Planned days are kept as they were. */
     suspend fun stepDone(s: Step, done: Boolean, date: LocalDate = today()) =
         dao.upsertStep(s.copy(doneOn = if (done) date else null))

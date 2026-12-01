@@ -203,6 +203,30 @@ What's built:
 - **A busy season skips "What helped?"** in Sennight, so it asks for less. Away weeks don't yet skip Sennight.
 - **Tapping a step on Today** ticks it; it doesn't open the project yet.
 
+## Phase 5: Claude, optional (1 December 2026)
+
+Off by default. Tend works fully with it off, and nothing changes on screen until a key is saved and the switch is on.
+
+- **`:core:ai`** uses the official Anthropic Java SDK (`com.anthropic:anthropic-java` 3.15.0, newer than any version in the docs). Calls go straight from the phone to the Claude API; this is the only network use, so the app now has the INTERNET permission.
+- **The key** is entered in Settings → Claude (a hidden field), encrypted with a key held in the Android Keystore, never exported (backup format 5 leaves it out), never shown again. Remove deletes it.
+- **Models, as the architecture names them:** Claude Haiku 5.5 for sorting suggestions and rechecks, Claude Sonnet 5.5 for project drafts and the Sennight reflection. Sonnet calls opt into server-side refusal fallbacks (`fallbacks: "default"`), so a declined request is retried on a suitable model.
+- **The context pack** (week pattern, wake target, seasons ahead, projects on the go, notes about you) goes with every call, and Settings → Claude → What Claude sees shows it exactly. It never includes the activity log, wake times or thoughts beyond the one in hand. Every prompt carries the language guide.
+- **Spend:** each reply's tokens and searches are priced and kept by month; Settings shows "about $0.12 this month". A monthly limit ($1, $2 by default, or $5) stops calls before they happen once reached. Set a limit in the Claude Console too.
+- **Sorting suggestions (Sennight):** opening Sort your thoughts asks Claude once; each card shows "Claude suggests: Wednesday · Before Wednesday's game" with Use it, which does exactly what tapping that choice would.
+- **Project drafts (setup):** "Ideas from Claude" on the obstacles step and "Draft the steps with Claude" on the first-step screen. Claude searches the web and returns 4 to 10 steps, each with its source and the day it was checked, plus obstacles specific to the project with if-then plans. The review screen is the only place the whole plan is visible: untick any; Start saves the kept ones, in order, with their sources.
+- **Sennight reflection:** "A thought from Claude" on Week sorted: one observation, one gentle suggestion. Kept with the week's check-in only if you tap Keep it.
+- **Rechecking facts:** a step with a source always shows "gov.uk · checked 3 Dec". Over a month old, with Claude on, "Look again" asks Claude to check; "Use this" or "Mark as checked today" saves it.
+- **Room v6** (tested migration): notes about you, a step's source and checked date, the kept reflection, and monthly usage.
+- **Release build:** R8 keeps the SDK and Jackson (`core/ai/consumer-rules.pro`); the release APK builds.
+
+Tested without the network: the jobs against a fake Claude (parsing, limits, usage), and the real SDK against a local stand-in server (the request body, schema, web search, fallbacks header, refusal, a wrong key). **Not yet tried against the real API**: that needs your key on the phone.
+
+### Please review
+
+- **The Claude settings screen** has no render: a short line on what Claude does, the switch, the key, the monthly limit, notes about you, and what Claude sees.
+- **Two lines explain rather than comfort:** "From the Claude Console. Set a monthly spend limit there too." and "Claude rests once this month's use reaches it. Expect about 40 cents." They seemed worth keeping, since money is involved.
+- **Suggestions are asked for when sorting opens,** not as each thought is saved, so it's one call per Sennight.
+
 ## Tests
 
 - `:core:rules`: 52 tests covering the wake ramp (good week steps once, mixed week holds, never past 6:30, office days fixed, no guessing), next up, comeback, week strip, nudges and quiet hours, and copy (including a check for banned words).

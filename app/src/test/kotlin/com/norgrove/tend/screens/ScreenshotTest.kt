@@ -252,6 +252,74 @@ class ScreenshotTest(private val mode: Mode) {
     @Test fun projectSetup3() = setupStep("ProjectSetup-3", 3)
     @Test fun projectSetup5() = setupStep("ProjectSetup-4", 5)
 
+    // Phase 5: Claude, with its answers stubbed (nothing here touches the network).
+
+    @Test fun claudeSettings() = shootAll("Claude") {
+        com.norgrove.tend.claude.ClaudeContent(
+            com.norgrove.tend.claude.ClaudeUi(
+                on = true, hasKey = true, limit = 2_000_000L, spent = 120_000L,
+                notes = listOf(1L to "Husband is a light sleeper: alarms on the watch only"),
+                pack = "",
+            ),
+            keyField = TextFieldState(), noteField = TextFieldState(), onBack = {},
+        )
+    }
+
+    @Test fun claudeSettingsNoKey() = shootAll("Claude-nokey") {
+        com.norgrove.tend.claude.ClaudeContent(
+            com.norgrove.tend.claude.ClaudeUi(on = false, hasKey = false, limit = 2_000_000L, spent = 0L, notes = emptyList(), pack = ""),
+            keyField = TextFieldState(), noteField = TextFieldState(), onBack = {},
+        )
+    }
+
+    @Test fun sennightSortingWithClaude() = shootAll("Sennight-sorting-claude") {
+        val p = plan
+        val s = com.norgrove.tend.sennight.SennightState(
+            step = p.steps.indexOf(com.norgrove.tend.sennight.Step.UPKEEP), sorting = true, days = p.planned.associate { it.anchorId to it.days }, wake = p.wake.proposed,
+            suggestions = mapOf(
+                2L to com.norgrove.tend.ai.SortSuggestion(2, "day", "Wednesday", 0, "Before Wednesday's game"),
+                1L to com.norgrove.tend.ai.SortSuggestion(1, "project", "", 0, "Part of learning to drive"),
+            ),
+        )
+        com.norgrove.tend.sennight.SennightContent(p, s, TextFieldState(), "", com.norgrove.tend.sennight.SennightActions(claudeOn = true))
+    }
+
+    @Test fun sennightReflection() = shootAll("Sennight-7-claude") {
+        val p = plan
+        val s = com.norgrove.tend.sennight.SennightState(
+            step = p.steps.indexOf(com.norgrove.tend.sennight.Step.SORTED), days = p.planned.associate { it.anchorId to it.days }, wake = p.wake.proposed,
+            reflection = com.norgrove.tend.ai.Reflection("Lunchtime gym seems to fit your days well.", "Maybe keep Wednesday evening light, as it was last week."),
+        )
+        com.norgrove.tend.sennight.SennightContent(p, s, TextFieldState(), "Up at 7:30.", com.norgrove.tend.sennight.SennightActions(claudeOn = true))
+    }
+
+    @Test fun projectSourceAndRecheck() = TodayFixtures.projects.let { (snap, now) ->
+        val sourced = TodayFixtures.driveSteps.map { it.copy(source = "https://www.gov.uk/apply-first-provisional-driving-licence", checkedOn = now.toLocalDate().minusDays(40)) }
+        shootAll("Project-source") {
+            val ui = com.norgrove.tend.projects.ProjectsBuilder.project(snap.copy(steps = sourced), 1, now.toLocalDate())!!
+            com.norgrove.tend.projects.ProjectContent(ui, TextFieldState(), TextFieldState(), now.toLocalDate(), com.norgrove.tend.projects.ProjectActions(), recheck = com.norgrove.tend.projects.RecheckUi(claudeOn = true))
+        }
+    }
+
+    @Test fun projectDraftReview() {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), TendDatabase::class.java).build()
+        val clock = Clock.fixed(TodayFixtures.thursday.atTime(9, 0).atZone(TodayFixtures.zone).toInstant(), TodayFixtures.zone)
+        val vm = com.norgrove.tend.projects.ProjectSetupViewModel(TendRepository(db.dao(), clock)).apply {
+            use(TodayFixtures.projects.first)
+            step = 4
+            name.edit { replace(0, length, "Learn to drive") }
+            draft = com.norgrove.tend.ai.ProjectDraft(
+                steps = listOf(
+                    com.norgrove.tend.ai.DraftStep("Check you have a provisional licence", "Wallet first, then GOV.UK.", "https://www.gov.uk/apply-first-provisional-driving-licence", "2026-12-03"),
+                    com.norgrove.tend.ai.DraftStep("Book your theory test", "About three weeks out works well.", "https://www.gov.uk/book-theory-test", "2026-12-03"),
+                    com.norgrove.tend.ai.DraftStep("Try 10 theory practice questions", "Ten minutes still counts."),
+                ),
+            )
+            keptSteps = setOf(0, 1)
+        }
+        shootAll("ProjectSetup-draft") { com.norgrove.tend.projects.ProjectSetupContent(vm, {}, {}, {}) }
+    }
+
     @Test fun sennightProjects() = sennightWith("Sennight-5", com.norgrove.tend.sennight.Step.PROJECTS)
 
     @Test fun sennightAhead() = sennightWith("Sennight-ahead", com.norgrove.tend.sennight.Step.AHEAD)

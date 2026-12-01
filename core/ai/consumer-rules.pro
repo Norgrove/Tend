@@ -8,3 +8,8 @@
 -dontwarn javax.annotation.**
 -dontwarn org.slf4j.**
 -dontwarn okhttp3.internal.**
+
+# Optional parts of the SDK Tend doesn't use (tracing, schema generation from classes).
+-dontwarn com.google.auto.value.AutoValue
+-dontwarn java.lang.reflect.AnnotatedParameterizedType
+-dontwarn java.lang.reflect.AnnotatedType

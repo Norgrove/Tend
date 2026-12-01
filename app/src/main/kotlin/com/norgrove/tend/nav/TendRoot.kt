@@ -119,8 +119,10 @@ private fun TendNav(start: NavKey, open: String?, onOpened: () -> Unit) {
                     onBack = { backStack.removeLastOrNull() },
                     onEditWeek = { backStack.add(WeekRoute) },
                     onEditAnchor = { backStack.add(HabitRoute(it)) },
+                    onClaude = { backStack.add(ClaudeRoute) },
                 )
             }
+            entry<ClaudeRoute> { com.norgrove.tend.claude.ClaudeRoute(onBack = { backStack.removeLastOrNull() }) }
             entry<WeekRoute> { WeekScreen(onBack = { backStack.removeLastOrNull() }) }
             entry<UpkeepRoute> { key -> UpkeepScreen(upkeepId = key.upkeepId, onDone = { backStack.removeLastOrNull() }) }
             entry<SennightRoute> {

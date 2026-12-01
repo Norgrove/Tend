@@ -80,7 +80,42 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
-class ProjectViewModel @Inject constructor(private val repo: TendRepository, private val clock: Clock) : ViewModel() {
+class ProjectViewModel @Inject constructor(
+    private val repo: TendRepository,
+    private val clock: Clock,
+    private val ai: com.norgrove.tend.ai.AiJobs,
+    private val claude: com.norgrove.tend.ai.ClaudeKey,
+) : ViewModel() {
+    val claudeOn: Boolean get() = claude.on.value
+    var recheck: com.norgrove.tend.ai.Recheck? by mutableStateOf(null)
+        private set
+    var checking by mutableStateOf(false)
+        private set
+    var aiLine: String? by mutableStateOf(null)
+        private set
+
+    /** Claude looks again at a step's fact; the answer is shown, and saved only if Jake takes it. */
+    fun lookAgain(step: Step) {
+        checking = true
+        aiLine = null
+        viewModelScope.launch {
+            try {
+                recheck = ai.recheck(step.text, step.hint, step.source, step.checkedOn)
+            } catch (e: com.norgrove.tend.ai.AiProblem) {
+                aiLine = e.kind.line
+            } finally {
+                checking = false
+            }
+        }
+    }
+
+    fun takeRecheck(step: Step) {
+        val r = recheck ?: return
+        viewModelScope.launch {
+            repo.stepSource(step.id, r.source.ifBlank { step.source }, repo.today(), r.hint.ifBlank { step.hint })
+            recheck = null
+        }
+    }
     private var id = 0L
     var ui: StateFlow<ProjectUi?> = kotlinx.coroutines.flow.MutableStateFlow(null)
         private set
@@ -139,6 +174,7 @@ fun ProjectRoute(projectId: Long, onBack: () -> Unit, vm: ProjectViewModel = hil
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val p = ui ?: return
     ProjectContent(
+        recheck = RecheckUi(vm.claudeOn, vm.checking, vm.recheck, vm.aiLine),
         ui = p,
         nextText = vm.nextText,
         waitingText = vm.waitingText,
@@ -150,6 +186,8 @@ fun ProjectRoute(projectId: Long, onBack: () -> Unit, vm: ProjectViewModel = hil
             onWait = { haptics.toggleOn(); vm.wait(it) },
             onArrived = { haptics.confirm(); vm.arrived() },
             onNudge = { haptics.lightTick(); vm.nudgeLater() },
+            onLookAgain = { vm.lookAgain(it) },
+            onTakeRecheck = { haptics.confirm(); vm.takeRecheck(it) },
             onState = { s ->
                 if (s == ProjectState.ACTIVE) {
                     scope.launch { if (vm.wouldCrowd()) limitFor = true else vm.setState(ProjectState.ACTIVE) }
@@ -168,7 +206,17 @@ fun ProjectRoute(projectId: Long, onBack: () -> Unit, vm: ProjectViewModel = hil
     }
 }
 
+/** Claude's recheck of the next step's fact, when Claude is on. */
+data class RecheckUi(
+    val claudeOn: Boolean = false,
+    val checking: Boolean = false,
+    val result: com.norgrove.tend.ai.Recheck? = null,
+    val aiLine: String? = null,
+)
+
 data class ProjectActions(
+    val onLookAgain: (Step) -> Unit = {},
+    val onTakeRecheck: (Step) -> Unit = {},
     val onBack: () -> Unit = {},
     val onDone: (Step) -> Unit = {},
     val onAddNext: () -> Unit = {},
@@ -179,7 +227,7 @@ data class ProjectActions(
 )
 
 @Composable
-fun ProjectContent(ui: ProjectUi, nextText: TextFieldState, waitingText: TextFieldState, today: LocalDate, actions: ProjectActions, startWaiting: Boolean = false) {
+fun ProjectContent(ui: ProjectUi, nextText: TextFieldState, waitingText: TextFieldState, today: LocalDate, actions: ProjectActions, startWaiting: Boolean = false, recheck: RecheckUi = RecheckUi()) {
     val colors = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
     var waiting by remember { mutableStateOf(startWaiting) }
@@ -222,7 +270,10 @@ fun ProjectContent(ui: ProjectUi, nextText: TextFieldState, waitingText: TextFie
                 ui.state == ProjectState.WAITING -> WaitingCard(ui, actions)
                 ui.state != ProjectState.ACTIVE -> StateCard(ui, actions)
                 waiting -> WaitingForm(waitingText, today, onCancel = { waiting = false }) { actions.onWait(it); waiting = false }
-                ui.next != null -> NextStepCard(ui.next, onDone = { actions.onDone(ui.next) }, onWaiting = { waiting = true })
+                ui.next != null -> {
+                    NextStepCard(ui.next, onDone = { actions.onDone(ui.next) }, onWaiting = { waiting = true })
+                    SourceRow(ui.next, today, recheck, actions)
+                }
                 else -> WhatsNext(nextText, actions.onAddNext)
             }
             ui.timeline?.let {
@@ -283,6 +334,33 @@ fun NextStepCard(step: Step, onDone: () -> Unit, onWaiting: () -> Unit, label: S
             { m -> TendButton(primary, onDone, m, icon = if (primary == "Done") TendIcons.Check else null) },
             { m -> TendOutlinedButton(secondary, onWaiting, m, contentColor = colors.onPrimaryContainer) },
         )
+    }
+}
+
+/**
+ * Where the next step's fact came from and when it was checked, shown without AI. Over a month
+ * old, with Claude on, it offers to look again; the answer is saved only if taken.
+ */
+@Composable
+private fun SourceRow(step: Step, today: LocalDate, recheck: RecheckUi, actions: ProjectActions) {
+    if (step.source.isBlank()) return
+    val colors = MaterialTheme.colorScheme
+    val line = sourceLine(step.source, step.checkedOn?.toString().orEmpty()) ?: return
+    val stale = step.checkedOn?.isBefore(today.minusDays(30)) ?: true
+    Column(Modifier.padding(start = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(line, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        val r = recheck.result
+        when {
+            r != null -> {
+                Text(if (r.stillRight) "Still right, says Claude." else "This may have changed: ${r.hint}", style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+                androidx.compose.material3.TextButton(onClick = { actions.onTakeRecheck(step) }) { Text(if (r.stillRight) "Mark as checked today" else "Use this") }
+            }
+            recheck.checking -> Text("Claude's looking again…", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            recheck.claudeOn && stale -> {
+                recheck.aiLine?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+                androidx.compose.material3.TextButton(onClick = { actions.onLookAgain(step) }) { Text("Look again") }
+            }
+        }
     }
 }
 

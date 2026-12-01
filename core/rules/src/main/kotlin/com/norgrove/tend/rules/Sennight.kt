@@ -121,6 +121,8 @@ object Sennight {
         val booked: List<String> = emptyList(),
         val upkeepDone: List<String> = emptyList(),
         val givenADay: Int = 0,
+        /** Projects whose next step was given a day. */
+        val steps: List<String> = emptyList(),
         val days: List<Pair<String, Set<DayOfWeek>>> = emptyList(),
         val wake: LocalTime,
     )
@@ -132,6 +134,7 @@ object Sennight {
             c.booked.forEach { add("${it.replaceFirstChar(Char::lowercase)} on the list") }
             c.upkeepDone.forEach { add("${it.replaceFirstChar(Char::lowercase)} done") }
             if (c.givenADay > 0) add("${Copy.count(c.givenADay)} thing${if (c.givenADay == 1) "" else "s"} given a day")
+            c.steps.forEach { add("a small step for $it") }
         }
         val parts = buildList {
             if (done.isNotEmpty()) add(done.joinToString(", ").replaceFirstChar(Char::uppercase) + ".")

@@ -179,6 +179,30 @@ What's built:
 
 Still needs the Pixel: the Sunday notification arriving silently at 17:00 (and on the watch), the share sheet to the Claude app, and two real Sennights (the phase 3 gate).
 
+## Phase 4: Projects and seasons (1 December 2026)
+
+Started at Jake's word straight after phase 3 ("get phase 4 done too"), so the phase 3 gate (two Sennights) and this one are lived with together. Nothing is seeded: Learn to drive, the sabbatical and the extension build are told to Tend through project setup and the season editor, as the architecture says.
+
+What's built:
+
+- **Rules (tests first):** `Projects` (targets that follow a pinned season, "By April" labels, "Roughly when by?" choices including "during my sabbatical", one-or-two on the go, the third-project prompt, waiting with a nudge date, the monthly resting check-in, steps given a day), `Seasons` (time off turns office days into home days and holds the wake time; away pauses anchors; busy puts the smallest version first; "starts in about 8 weeks" for Sennight), and `Timeline` (months from now to the last thing, 4 to 12, bars as shares of the axis).
+- **Data (Room v4, tested migration, backup format 4):** `Project`, `Step`, `Season`.
+- **Projects tab (ProjectsTab.png):** "N on the go", active and waiting cards with the next step, Up next (and resting), Ahead (the seasons on a timeline, then each season to edit), Done. With nothing yet: a calm card to start one.
+- **Project screen (Project-0/1, ProjectWaiting):** target, name and why; the one next step with Done and Waiting on it; waiting shows what it's on, since when, It's arrived and Nudge; the shape of it (the project's stretch, done so far in dark green, then the seasons alongside); Done so far; If it gets hard. The menu rests, starts, puts in Up next, or marks finished. With no next step, "What's next?" asks for one.
+- **Project setup (ProjectSetup-0 to 4):** what, roughly when, the best bit, what might get in the way (each with a ready if-then plan), the first step, then the plan (editable). Starting a third shows the kind prompt: keep it in Up next, or start it anyway.
+- **Season editor:** what, kind (time off, busy, away, fresh start), from and until, settled or maybe.
+- **The cascade:** Sennight's project step (Sennight-5) gives the next step a day or marks it already done; on that day it shows on Today (tick it there) and in Week's new "Planned this week". Resting projects get a monthly "Pick it back up". "Anything coming up?" mentions seasons starting soon, asks "Still on for…?" monthly for maybes, and adds a season. Sorting a thought can now make it a project (in Up next) or a season.
+
+### Design gaps, built calmly (please review)
+
+- **A first-step screen** was added to setup (the renders show the first step on the plan without asking for it).
+- **Obstacles are generic** ("Finding the time", "Booking things feels like a faff", "Losing steam", "Something else", plus "The <busy season> takes over"). The render's project-specific ones ("Nerves about getting behind the wheel") need a template or AI (phase 5).
+- **The shape of it** draws the project as one lane, from when it started to its target. The render groups steps into lanes ("Admin", "Course and test"); steps here have no groups or dates yet.
+- **Seasons are listed under the Ahead timeline** to edit them; the render shows only the timeline.
+- **ProjectResting.png** reads as a Sennight step for a project with booked dates and "Still on for April?". Here, resting projects get "Pick it back up" in the project step, and maybe seasons get "Still on for…?" in "Anything coming up?".
+- **A busy season skips "What helped?"** in Sennight, so it asks for less. Away weeks don't yet skip Sennight.
+- **Tapping a step on Today** ticks it; it doesn't open the project yet.
+
 ## Tests
 
 - `:core:rules`: 52 tests covering the wake ramp (good week steps once, mixed week holds, never past 6:30, office days fixed, no guessing), next up, comeback, week strip, nudges and quiet hours, and copy (including a check for banned words).

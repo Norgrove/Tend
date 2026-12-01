@@ -152,6 +152,8 @@ fun TendTextField(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     imeAction: ImeAction = ImeAction.Next,
+    /** More than one line for words in Jake's own voice: they wrap instead of scrolling sideways. */
+    minLines: Int = 1,
 ) {
     val colors = MaterialTheme.colorScheme
     var focused by remember { mutableStateOf(false) }
@@ -161,7 +163,7 @@ fun TendTextField(
         FormLabel(label)
         BasicTextField(
             state = state,
-            lineLimits = TextFieldLineLimits.SingleLine,
+            lineLimits = if (minLines > 1) TextFieldLineLimits.MultiLine(minHeightInLines = minLines, maxHeightInLines = 6) else TextFieldLineLimits.SingleLine,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
             cursorBrush = SolidColor(colors.primary),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = imeAction),
@@ -177,7 +179,7 @@ fun TendTextField(
                         .background(Tend.surfaces.field, shape)
                         .border(if (focused) 2.dp else 1.dp, edge, shape)
                         .padding(horizontal = 16.dp, vertical = 16.dp),
-                    contentAlignment = Alignment.CenterStart,
+                    contentAlignment = if (minLines > 1) Alignment.TopStart else Alignment.CenterStart,
                 ) {
                     if (state.text.isEmpty() && placeholder != null) {
                         Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)

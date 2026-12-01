@@ -214,6 +214,11 @@ object TodayBuilder {
      * arrives as a loose end on its day instead). Once ticked, a row stays for the day.
      */
     private fun thingRows(snap: TendSnapshot, today: LocalDate, events: List<Event>): List<RowUi.Thing> = buildList {
+        // Project steps given today in Sennight, done or not, with the project as their detail.
+        snap.steps.filter { it.plannedOn == today && (it.doneOn == null || it.doneOn == today) }.forEach { st ->
+            val project = snap.projects.firstOrNull { it.id == st.projectId } ?: return@forEach
+            add(RowUi.Thing(com.norgrove.tend.rules.Projects.ref(st.id), st.text, project.name, st.doneOn != null))
+        }
         val ends = LooseEnds.on(today, snap.looseEnds.map { it.toSpec() })
         val upkeep = snap.upkeep.map { it.toSpec() }
         ends.forEach { e ->

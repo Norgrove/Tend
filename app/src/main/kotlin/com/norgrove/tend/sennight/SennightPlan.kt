@@ -16,10 +16,17 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** The steps of Sennight, in their fixed order. Each only shows when it has something in it. */
-enum class Step { INTRO, FEEL, HELPED, PACK, UPKEEP, NEXT_WEEK, SORTED }
+enum class Step { INTRO, FEEL, HELPED, PACK, UPKEEP, PROJECTS, AHEAD, NEXT_WEEK, SORTED }
 
 @Immutable
 data class UpkeepDue(val id: Long, val name: String, val detail: String, val needsBooking: Boolean)
+
+/** An active project's next step, ready to be given a day. */
+@Immutable
+data class ProjectStepUi(val projectId: Long, val projectName: String, val step: com.norgrove.tend.data.db.Step)
+
+@Immutable
+data class SeasonCheckUi(val id: Long, val question: String)
 
 @Immutable
 data class Planned(val anchorId: Long, val name: String, val days: Set<DayOfWeek>)
@@ -38,12 +45,21 @@ data class SennightPlan(
     val planned: List<Planned>,
     val wake: Sennight.Wake,
     val currentWake: LocalTime,
+    val projectSteps: List<ProjectStepUi> = emptyList(),
+    val resting: List<Pair<Long, String>> = emptyList(),
+    val seasonChecks: List<SeasonCheckUi> = emptyList(),
+    val comingUp: String? = null,
+    val busy: Boolean = false,
 ) {
     /** The steps that have something in them. Sorting thoughts lives inside the upkeep step. */
     val steps: List<Step> = buildList {
-        add(Step.INTRO); add(Step.FEEL); add(Step.HELPED)
+        add(Step.INTRO); add(Step.FEEL)
+        // A busy season asks for less: the reflection question can wait.
+        if (!busy) add(Step.HELPED)
         if (packing != null) add(Step.PACK)
         if (upkeep.isNotEmpty() || thoughts.isNotEmpty()) add(Step.UPKEEP)
+        if (projectSteps.isNotEmpty() || resting.isNotEmpty()) add(Step.PROJECTS)
+        add(Step.AHEAD)
         add(Step.NEXT_WEEK); add(Step.SORTED)
     }
 
@@ -78,6 +94,20 @@ data class SennightPlan(
                     Sennight.wake(snap.ramp, pattern, wakes, sunday)
                 },
                 currentWake = snap.ramp.homeTarget,
+                projectSteps = snap.projects.filter { it.state == com.norgrove.tend.rules.ProjectState.ACTIVE }.mapNotNull { p ->
+                    snap.steps.filter { it.projectId == p.id && it.doneOn == null }.minByOrNull { it.sortOrder }?.let { ProjectStepUi(p.id, p.name, it) }
+                },
+                resting = if (com.norgrove.tend.rules.Projects.restingCheckIn(sunday)) {
+                    snap.projects.filter { it.state == com.norgrove.tend.rules.ProjectState.RESTING }.map { it.id to it.name }
+                } else emptyList(),
+                // "Maybe" seasons get a monthly "still on?", in the first Sennight of the month.
+                seasonChecks = if (sunday.dayOfMonth <= 7) {
+                    snap.seasons.filter { !it.confirmed && it.end.isAfter(today) }.map {
+                        SeasonCheckUi(it.id, "Still on for ${com.norgrove.tend.rules.Seasons.when_(it.toSpec())}?")
+                    }
+                } else emptyList(),
+                comingUp = com.norgrove.tend.rules.Seasons.comingUp(today, snap.seasonSpecs()),
+                busy = com.norgrove.tend.rules.Seasons.isBusy(nextMonday, snap.seasonSpecs()),
             )
         }
     }

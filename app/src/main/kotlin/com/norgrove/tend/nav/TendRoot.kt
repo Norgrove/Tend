@@ -106,6 +106,9 @@ private fun TendNav(start: NavKey, open: String?, onOpened: () -> Unit) {
                     onEditUpkeep = { backStack.add(UpkeepRoute(it)) },
                     onStartSennight = { backStack.add(SennightRoute) },
                     onEditWeek = { backStack.add(WeekRoute) },
+                    onOpenProject = { backStack.add(ProjectRoute(it)) },
+                    onNewProject = { backStack.add(ProjectSetupRoute()) },
+                    onSeason = { backStack.add(SeasonRoute(it)) },
                 )
             }
             entry<HabitRoute> { key ->
@@ -120,7 +123,21 @@ private fun TendNav(start: NavKey, open: String?, onOpened: () -> Unit) {
             }
             entry<WeekRoute> { WeekScreen(onBack = { backStack.removeLastOrNull() }) }
             entry<UpkeepRoute> { key -> UpkeepScreen(upkeepId = key.upkeepId, onDone = { backStack.removeLastOrNull() }) }
-            entry<SennightRoute> { SennightScreen(onClose = { backStack.removeLastOrNull() }) }
+            entry<SennightRoute> {
+                SennightScreen(
+                    onClose = { backStack.removeLastOrNull() },
+                    onSeason = { id, name -> backStack.add(SeasonRoute(id, name)) },
+                )
+            }
+            entry<ProjectRoute> { key -> com.norgrove.tend.projects.ProjectRoute(key.projectId, onBack = { backStack.removeLastOrNull() }) }
+            entry<ProjectSetupRoute> { key ->
+                com.norgrove.tend.projects.ProjectSetupRoute(
+                    prefill = key.prefill,
+                    onClose = { backStack.removeLastOrNull() },
+                    onStarted = { id -> backStack.removeLastOrNull(); backStack.add(ProjectRoute(id)) },
+                )
+            }
+            entry<SeasonRoute> { key -> com.norgrove.tend.projects.SeasonRoute(key.seasonId, key.prefill, onDone = { backStack.removeLastOrNull() }) }
         },
     )
 }

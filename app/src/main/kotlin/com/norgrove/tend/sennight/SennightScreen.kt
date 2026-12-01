@@ -74,7 +74,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 
 @Composable
-fun SennightRoute(onClose: () -> Unit, vm: SennightViewModel = hiltViewModel()) {
+fun SennightRoute(onClose: () -> Unit, onSeason: (Long, String?) -> Unit = { _, _ -> }, vm: SennightViewModel = hiltViewModel()) {
     val plan = vm.plan ?: return
     val haptics = rememberTendHaptics()
     val context = LocalContext.current
@@ -105,6 +105,14 @@ fun SennightRoute(onClose: () -> Unit, vm: SennightViewModel = hiltViewModel()) 
             onToggleDay = { id, d -> if (d in vm.state.days[id].orEmpty()) haptics.toggleOff() else haptics.toggleOn(); vm.toggleDay(id, d) },
             onEarlier = { haptics.segmentTick(); vm.wakeEarlier() },
             onLater = { haptics.segmentTick(); vm.wakeLater() },
+            onMakeProject = { haptics.toggleOn(); vm.makeProject(it) },
+            onMakeSeason = { haptics.toggleOn(); vm.makeSeason(it); onSeason(0L, it.text) },
+            onChooseStep = vm::chooseStep,
+            onPlanStep = { st, d -> haptics.toggleOn(); vm.planStep(st, d) },
+            onStepDone = { haptics.confirm(); vm.stepAlreadyDone(it) },
+            onPickBackUp = { haptics.toggleOn(); vm.pickBackUp(it) },
+            onStillOn = { haptics.toggleOn(); vm.stillOn(it) },
+            onSeason = onSeason,
             onShare = {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.shareText())
                 context.startActivity(Intent.createChooser(send, null))
@@ -134,6 +142,14 @@ data class SennightActions(
     val onEarlier: () -> Unit = {},
     val onLater: () -> Unit = {},
     val onShare: () -> Unit = {},
+    val onMakeProject: (Thought) -> Unit = {},
+    val onMakeSeason: (Thought) -> Unit = {},
+    val onChooseStep: (Long) -> Unit = {},
+    val onPlanStep: (com.norgrove.tend.data.db.Step, LocalDate) -> Unit = { _, _ -> },
+    val onStepDone: (com.norgrove.tend.data.db.Step) -> Unit = {},
+    val onPickBackUp: (Long) -> Unit = {},
+    val onStillOn: (Long) -> Unit = {},
+    val onSeason: (Long, String?) -> Unit = { _, _ -> },
 )
 
 /**
@@ -177,6 +193,8 @@ fun SennightContent(plan: SennightPlan, state: SennightState, note: TextFieldSta
                     Step.HELPED.name -> Helped(note)
                     Step.PACK.name -> Pack(plan.packing!!, state.packed, actions.onPacked)
                     Step.UPKEEP.name -> UpkeepStep(plan, state, actions)
+                    Step.PROJECTS.name -> ProjectsStep(plan, state, actions)
+                    Step.AHEAD.name -> AheadStep(plan, state, actions)
                     Step.NEXT_WEEK.name -> NextWeek(plan, state, actions)
                     Step.SORTED.name -> Sorted(sortedLine, actions.onShare)
                 }
@@ -391,6 +409,8 @@ private fun Sorting(plan: SennightPlan, state: SennightState, actions: SennightA
                 val open = state.choosingFor == t.id
                 TendChip("Give it a day", selected = open && state.choosing == "day", onClick = { actions.onChoose(t.id, "day") })
                 TendChip("Make it upkeep", selected = open && state.choosing == "upkeep", onClick = { actions.onChoose(t.id, "upkeep") })
+                TendChip("Make it a project", selected = false, onClick = { actions.onMakeProject(t) })
+                TendChip("It's a season", selected = false, onClick = { actions.onMakeSeason(t) })
                 TendChip("Keep for next week", selected = false, onClick = { actions.onKeep(t) })
                 TendChip(Copy.CLEAR, selected = false, onClick = { actions.onClear(t) })
             }
@@ -405,6 +425,74 @@ private fun Sorting(plan: SennightPlan, state: SennightState, actions: SennightA
             }
         }
     }
+}
+
+/** Each active project's next step, to give a day; resting projects get a monthly check-in. */
+@Composable
+private fun ProjectsStep(plan: SennightPlan, state: SennightState, actions: SennightActions) {
+    val colors = MaterialTheme.colorScheme
+    StepTitle(plan.projectSteps.singleOrNull()?.projectName ?: if (plan.projectSteps.isEmpty()) "Resting projects" else "Projects")
+    plan.projectSteps.forEach { ps ->
+        val planned = state.plannedSteps[ps.step.id]
+        val done = ps.step.id in state.doneSteps
+        when {
+            done -> Text("${ps.step.text}: done.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            planned != null -> Text("${ps.step.text}: ${Copy.weekday(planned.dayOfWeek)}.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+            else -> Column(verticalArrangement = Arrangement.spacedBy(TendSpacing.group)) {
+                com.norgrove.tend.projects.NextStepCard(
+                    ps.step,
+                    onDone = { actions.onChooseStep(ps.step.id) },
+                    onWaiting = { actions.onStepDone(ps.step) },
+                    label = if (plan.projectSteps.size > 1) "${ps.projectName} · next step" else "Next step",
+                    primary = "Pick a day",
+                    secondary = "Already done",
+                )
+                AnimatedVisibility(state.choosingStep == ps.step.id, enter = expandVertically(TendMotion.spatial()) + fadeIn(TendMotion.effects()), exit = shrinkVertically(TendMotion.spatial()) + fadeOut(TendMotion.fastEffects())) {
+                    DayChoice(plan.nextMonday) { actions.onPlanStep(ps.step, it) }
+                }
+            }
+        }
+    }
+    plan.resting.forEach { (id, name) ->
+        val shape = RoundedCornerShape(TendRadius.cornerExtraLarge)
+        Column(
+            Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainerHigh).border(1.dp, colors.outlineVariant, shape).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(TendSpacing.group),
+        ) {
+            Text("$name is resting", style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+            if (id in state.pickedUp) {
+                Text("Back on the go.", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            } else {
+                Text("Nothing to do this month.", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                TendOutlinedButton("Pick it back up", { actions.onPickBackUp(id) })
+            }
+        }
+    }
+}
+
+/** Anything coming up: seasons starting soon, a monthly "still on?" for maybes, and adding one. */
+@Composable
+private fun AheadStep(plan: SennightPlan, state: SennightState, actions: SennightActions) {
+    val colors = MaterialTheme.colorScheme
+    StepTitle("Anything coming up?")
+    plan.comingUp?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant) }
+    plan.seasonChecks.forEach { c ->
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(TendRadius.cornerExtraLarge)).background(colors.primaryContainer).grain().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(TendSpacing.card),
+        ) {
+            Text(c.question, style = MaterialTheme.typography.headlineSmall, color = colors.onPrimaryContainer)
+            if (c.id in state.stillOn) {
+                Text("Good to know.", style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
+            } else {
+                com.norgrove.tend.projects.ButtonPair(
+                    { m -> TendButton("Yes, still on", { actions.onStillOn(c.id) }, m) },
+                    { m -> TendOutlinedButton("Move it", { actions.onSeason(c.id, null) }, m, contentColor = colors.onPrimaryContainer) },
+                )
+            }
+        }
+    }
+    TendOutlinedButton("Add something coming up", { actions.onSeason(0L, null) }, icon = TendIcons.Plus, contentColor = colors.primary)
 }
 
 @Composable

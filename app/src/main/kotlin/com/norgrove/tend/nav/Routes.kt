@@ -18,3 +18,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class UpkeepRoute(val upkeepId: Long = 0L) : NavKey
 
 @Serializable data object SennightRoute : NavKey
+
+@Serializable data class ProjectRoute(val projectId: Long) : NavKey
+
+/** A new project, optionally named from a thought. */
+@Serializable data class ProjectSetupRoute(val prefill: String? = null) : NavKey
+
+/** A season: new when [seasonId] is 0, optionally named from a thought. */
+@Serializable data class SeasonRoute(val seasonId: Long = 0L, val prefill: String? = null) : NavKey

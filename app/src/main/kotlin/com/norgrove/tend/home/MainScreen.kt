@@ -66,6 +66,9 @@ fun MainScreen(
     onEditUpkeep: (Long) -> Unit = {},
     onStartSennight: () -> Unit = {},
     onEditWeek: () -> Unit = {},
+    onOpenProject: (Long) -> Unit = {},
+    onNewProject: () -> Unit = {},
+    onSeason: (Long) -> Unit = {},
     capture: CaptureViewModel = hiltViewModel(),
 ) {
     var adding by remember { mutableStateOf(false) }
@@ -101,7 +104,10 @@ fun MainScreen(
                         },
                     ),
                 )
-                else -> ComingSoon("Projects", "Coming soon: your bigger goals", padding)
+                else -> com.norgrove.tend.projects.ProjectsRoute(
+                    padding,
+                    com.norgrove.tend.projects.ProjectsActions(onNew = onNewProject, onOpen = onOpenProject, onSeason = onSeason),
+                )
             }
         }
         TendNavBar(tabs(capture.weekDot), tab, {
@@ -140,21 +146,6 @@ fun MainScreen(
                 onUpkeep = { adding = false; onEditUpkeep(0L) },
                 onDismiss = { adding = false },
             )
-        }
-    }
-}
-
-/** A calm placeholder until its phase. The title sits on the same baseline as Today's. */
-@Composable
-private fun ComingSoon(title: String, line: String, padding: PaddingValues) {
-    Box(Modifier.fillMaxSize().padding(padding)) {
-        Column(Modifier.padding(start = TendSpacing.screenMargin, end = TendSpacing.screenMargin, top = TendSpacing.screenTop)) {
-            // An empty overline line keeps tab titles from jumping between tabs.
-            Overline(" ")
-            Spacer(Modifier.height(4.dp))
-            SerifTitle(title)
-            Spacer(Modifier.height(TendSpacing.group))
-            Text(line, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

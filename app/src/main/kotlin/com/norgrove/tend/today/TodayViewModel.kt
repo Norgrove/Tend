@@ -138,8 +138,14 @@ class TodayViewModel @Inject constructor(
 
     /** Ticks a ref row. A loose end that's an upkeep booking ticks its upkeep too. */
     fun toggleWatch(ref: String, done: Boolean) = write {
-        val end = latestSnapshot?.looseEnds?.firstOrNull { com.norgrove.tend.rules.LooseEnds.ref(it.id) == ref }
-        if (end != null) repo.tickLooseEnd(end, done) else repo.setRef(ref, today(), done)
+        val snap = latestSnapshot
+        val end = snap?.looseEnds?.firstOrNull { com.norgrove.tend.rules.LooseEnds.ref(it.id) == ref }
+        val step = snap?.steps?.firstOrNull { com.norgrove.tend.rules.Projects.ref(it.id) == ref }
+        when {
+            step != null -> repo.stepDone(step, done)
+            end != null -> repo.tickLooseEnd(end, done)
+            else -> repo.setRef(ref, today(), done)
+        }
     }
 
     fun sheetFor(anchorId: Long): SheetUi? =

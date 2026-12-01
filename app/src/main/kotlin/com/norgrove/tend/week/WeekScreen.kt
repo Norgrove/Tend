@@ -115,6 +115,8 @@ data class WeekUi(
     val card: SennightCardUi? = null,
     val routine: List<RoutineUi> = emptyList(),
     val thoughts: List<ThoughtUi> = emptyList(),
+    /** Steps and loose ends given a day this week, from today on. */
+    val planned: List<Pair<String, String>> = emptyList(),
 )
 
 object WeekBuilder {
@@ -150,7 +152,18 @@ object WeekBuilder {
             }
         }
         val ui = thoughts.map { ThoughtUi(it.id, it.text, Copy.savedWhen(LocalDateTime.ofInstant(it.created, zone), now)) }
-        return WeekUi(Sennight.weekRange(today), card, routine, ui)
+        val sunday = Sennight.dayOf(today)
+        val planned = buildList {
+            snap.steps.filter { it.doneOn == null && it.plannedOn != null && !it.plannedOn!!.isBefore(today) && !it.plannedOn!!.isAfter(sunday) }
+                .forEach { st -> add(st.plannedOn!! to (st.text to (snap.projects.firstOrNull { it.id == st.projectId }?.name ?: ""))) }
+            snap.looseEnds.filter { !it.date.isBefore(today) && !it.date.isAfter(sunday) }
+                .filterNot { e -> com.norgrove.tend.rules.LooseEnds.isDone(e.toSpec(), events) }
+                .forEach { e -> add(e.date to (e.text to "")) }
+        }.sortedBy { it.first }.map { (d, p) ->
+            val day = if (d == today) "Today" else Copy.weekday(d.dayOfWeek)
+            p.first to listOf(day, p.second).filter { it.isNotEmpty() }.joinToString(" · ")
+        }
+        return WeekUi(Sennight.weekRange(today), card, routine, ui, planned)
     }
 }
 
@@ -197,6 +210,15 @@ fun WeekContent(ui: WeekUi, padding: PaddingValues, actions: WeekActions = WeekA
             ui.card?.let {
                 Spacer(Modifier.height(TendSpacing.screenTop))
                 SennightCard(it, actions.onStartSennight)
+            }
+            if (ui.planned.isNotEmpty()) {
+                SectionHeading("Planned this week", inset = true)
+                GroupedList {
+                    ui.planned.forEachIndexed { i, (title, detail) ->
+                        if (i > 0) GroupedDivider()
+                        GroupedRow(title, detail = detail)
+                    }
+                }
             }
             if (ui.routine.isNotEmpty()) {
                 SectionHeadingWithAction("Your routine", "Add", "Add to your routine", actions.onAdd)

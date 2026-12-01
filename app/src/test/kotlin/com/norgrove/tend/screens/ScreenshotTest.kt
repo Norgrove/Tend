@@ -204,6 +204,69 @@ class ScreenshotTest(private val mode: Mode) {
 
     private fun stepOf(step: com.norgrove.tend.sennight.Step) = plan.steps.indexOf(step)
 
+    // Phase 4
+
+    @Test fun projectsTab() = shootAll("ProjectsTab") {
+        val (snap, now) = TodayFixtures.projects
+        TendPage {
+            com.norgrove.tend.projects.ProjectsContent(com.norgrove.tend.projects.ProjectsBuilder.tab(snap, now.toLocalDate()), androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp))
+            TendNavBar(tabs, 2, {}, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+
+    private fun project(name: String, snap: com.norgrove.tend.data.TendSnapshot, now: LocalDateTime, waitingForm: Boolean = false) = shootAll(name) {
+        val ui = com.norgrove.tend.projects.ProjectsBuilder.project(snap, 1, now.toLocalDate())!!
+        com.norgrove.tend.projects.ProjectContent(ui, TextFieldState(), TextFieldState(), now.toLocalDate(), com.norgrove.tend.projects.ProjectActions(), startWaiting = waitingForm)
+    }
+
+    @Test fun project0() = TodayFixtures.projects.let { (s, n) -> project("Project-0", s, n) }
+
+    @Test fun project1() = TodayFixtures.projects.let { (s, n) -> project("Project-1", s.copy(steps = TodayFixtures.driveLater), n.plusDays(2)) }
+
+    @Test fun projectWaiting() = TodayFixtures.projects.let { (s, n) ->
+        val waiting = TodayFixtures.drive.copy(
+            state = com.norgrove.tend.rules.ProjectState.WAITING, waitingOn = "Your provisional licence",
+            waitingSince = java.time.LocalDate.of(2026, 12, 3), nudgeOn = java.time.LocalDate.of(2026, 12, 17),
+        )
+        project("ProjectWaiting", s.copy(projects = listOf(waiting), steps = TodayFixtures.driveLater.take(1)), n)
+    }
+
+    private fun setupStep(shot: String, step: Int) {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), TendDatabase::class.java).build()
+        val clock = Clock.fixed(TodayFixtures.thursday.atTime(9, 0).atZone(TodayFixtures.zone).toInstant(), TodayFixtures.zone)
+        val vm = com.norgrove.tend.projects.ProjectSetupViewModel(TendRepository(db.dao(), clock)).apply {
+            use(TodayFixtures.projects.first)
+            this.step = step
+            name.edit { replace(0, length, "Learn to drive") }
+            why.edit { replace(0, length, "Being able to just go.") }
+            firstStep.edit { replace(0, length, "Check you have a provisional licence") }
+            whenIndex = 2
+            pickObstacle(0)
+        }
+        shootAll(shot) { com.norgrove.tend.projects.ProjectSetupContent(vm, {}, {}, {}) }
+    }
+
+    @Test fun projectSetup0() = setupStep("ProjectSetup-0", 0)
+    @Test fun projectSetup1() = setupStep("ProjectSetup-1", 1)
+    @Test fun projectSetup2() = setupStep("ProjectSetup-2", 2)
+    @Test fun projectSetup3() = setupStep("ProjectSetup-3", 3)
+    @Test fun projectSetup5() = setupStep("ProjectSetup-4", 5)
+
+    @Test fun sennightProjects() = sennightWith("Sennight-5", com.norgrove.tend.sennight.Step.PROJECTS)
+
+    @Test fun sennightAhead() = sennightWith("Sennight-ahead", com.norgrove.tend.sennight.Step.AHEAD)
+
+    private fun sennightWith(name: String, step: com.norgrove.tend.sennight.Step) = shootAll(name) {
+        val (snap, now) = TodayFixtures.sennight
+        val withProjects = snap.copy(
+            seasons = TodayFixtures.seasons.map { if (it.id == 1L) it.copy(confirmed = false) else it },
+            projects = listOf(TodayFixtures.drive), steps = TodayFixtures.driveSteps,
+        )
+        val p = com.norgrove.tend.sennight.SennightPlan.build(withProjects, TodayFixtures.thoughts, now, TodayFixtures.zone)
+        val s = com.norgrove.tend.sennight.SennightState(step = p.steps.indexOf(step), days = p.planned.associate { it.anchorId to it.days }, wake = p.wake.proposed)
+        com.norgrove.tend.sennight.SennightContent(p, s, TextFieldState(), "", com.norgrove.tend.sennight.SennightActions())
+    }
+
     @Test fun sennight0() = sennight("Sennight-0", com.norgrove.tend.sennight.SennightState(step = 0))
     @Test fun sennight1() = sennight("Sennight-1", com.norgrove.tend.sennight.SennightState(step = 1))
     @Test fun sennight2() = sennight("Sennight-2", com.norgrove.tend.sennight.SennightState(step = 2))

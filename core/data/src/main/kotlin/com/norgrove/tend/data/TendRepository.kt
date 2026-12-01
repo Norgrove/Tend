@@ -257,8 +257,27 @@ class TendRepository @Inject constructor(
 
     suspend fun deleteSeason(id: Long) = dao.deleteSeason(id)
 
-    /** Sorting a thought into a new project's first idea: it becomes a project waiting in Up next. */
+    /** A thought sorted into a season: the season itself is added in the season editor. */
     suspend fun thoughtToSeasonDone(thought: Thought) = dao.setThoughtTurnedInto(thought.id, "season")
+
+    /** A thought sorted into a project: it waits in Up next, to be set up when Jake's ready. */
+    suspend fun thoughtToProject(thought: Thought) {
+        saveProject(
+            Project(
+                name = thought.text, why = "", state = com.norgrove.tend.rules.ProjectState.UP_NEXT, targetDate = null, seasonId = null,
+                obstacle = "", ifHard = "", createdOn = today(), changedOn = today(),
+            ),
+        )
+        dao.setThoughtTurnedInto(thought.id, "project")
+    }
+
+    suspend fun setProjectState(id: Long, state: com.norgrove.tend.rules.ProjectState) {
+        dao.projectsNow().firstOrNull { it.id == id }?.let { saveProject(it.copy(state = state)) }
+    }
+
+    suspend fun confirmSeason(id: Long) {
+        dao.seasonsNow().firstOrNull { it.id == id }?.let { dao.upsertSeason(it.copy(confirmed = true)) }
+    }
 
     // Sennight
 

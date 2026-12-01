@@ -94,4 +94,35 @@ object TodayFixtures {
         )
         snapshot(acts).copy(upkeep = upkeep) to LocalDate.of(2026, 12, 6).atTime(17, 0)
     }
+
+    /** The project renders: Learn to drive, pinned to the sabbatical, alongside the extension build. */
+    val seasons = listOf(
+        com.norgrove.tend.data.db.Season(1, "Extension build", com.norgrove.tend.rules.SeasonKind.BUSY, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 3, 31), createdOn = started),
+        com.norgrove.tend.data.db.Season(2, "Sabbatical", com.norgrove.tend.rules.SeasonKind.TIME_OFF, LocalDate.of(2027, 4, 1), LocalDate.of(2027, 4, 30), createdOn = started),
+    )
+
+    val drive = com.norgrove.tend.data.db.Project(
+        1, "Learn to drive", "Being able to just go.", com.norgrove.tend.rules.ProjectState.ACTIVE, null, 2,
+        "The extension build takes over", "If the extension takes over, I'll get the admin done in December.",
+        createdOn = LocalDate.of(2026, 12, 1), changedOn = LocalDate.of(2026, 12, 1),
+    )
+
+    val sabbaticalPlan = com.norgrove.tend.data.db.Project(
+        2, "Plan the sabbatical month", "", com.norgrove.tend.rules.ProjectState.UP_NEXT, null, null, "", "",
+        createdOn = LocalDate.of(2026, 12, 1), changedOn = LocalDate.of(2026, 12, 1),
+    )
+
+    fun step(id: Long, order: Int, text: String, hint: String = "", done: LocalDate? = null, planned: LocalDate? = null) =
+        com.norgrove.tend.data.db.Step(id, 1, order, text, hint, done, planned, LocalDate.of(2026, 12, 1))
+
+    val driveSteps = listOf(step(1, 0, "Check you have a provisional licence", "Wallet first, then GOV.UK. About five minutes."))
+
+    val driveLater = listOf(
+        step(1, 0, "Check you have a provisional licence", done = LocalDate.of(2026, 12, 3)),
+        step(2, 1, "Try 10 theory practice questions", done = LocalDate.of(2026, 12, 5)),
+        step(3, 2, "Book your theory test", "About three weeks out works well."),
+    )
+
+    val projects: Pair<TendSnapshot, LocalDateTime> =
+        morning.first.copy(seasons = seasons, projects = listOf(drive, sabbaticalPlan), steps = driveSteps) to morning.second
 }

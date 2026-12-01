@@ -41,6 +41,11 @@ data class SennightState(
     val choosing: String? = null,
     val days: Map<Long, Set<DayOfWeek>> = emptyMap(),
     val wake: LocalTime = LocalTime.of(8, 0),
+    val plannedSteps: Map<Long, LocalDate> = emptyMap(),
+    val doneSteps: Set<Long> = emptySet(),
+    val choosingStep: Long? = null,
+    val pickedUp: Set<Long> = emptySet(),
+    val stillOn: Set<Long> = emptySet(),
 )
 
 @HiltViewModel
@@ -111,6 +116,40 @@ class SennightViewModel @Inject constructor(private val repo: TendRepository, pr
 
     fun keep(t: Thought) = sorted(t, "Kept for next week")
 
+    fun makeProject(t: Thought) {
+        sorted(t, "Up next")
+        viewModelScope.launch { repo.thoughtToProject(t) }
+    }
+
+    fun makeSeason(t: Thought) {
+        sorted(t, "A season")
+        viewModelScope.launch { repo.thoughtToSeasonDone(t) }
+    }
+
+    // Projects: the next step given a day, or already done.
+
+    fun chooseStep(stepId: Long) = update { copy(choosingStep = if (choosingStep == stepId) null else stepId) }
+
+    fun planStep(s: com.norgrove.tend.data.db.Step, date: LocalDate) {
+        update { copy(plannedSteps = plannedSteps + (s.id to date), choosingStep = null) }
+        viewModelScope.launch { repo.planStep(s, date) }
+    }
+
+    fun stepAlreadyDone(s: com.norgrove.tend.data.db.Step) {
+        update { copy(doneSteps = doneSteps + s.id, choosingStep = null) }
+        viewModelScope.launch { repo.stepDone(s, true) }
+    }
+
+    fun pickBackUp(projectId: Long) {
+        update { copy(pickedUp = pickedUp + projectId) }
+        viewModelScope.launch { repo.setProjectState(projectId, com.norgrove.tend.rules.ProjectState.ACTIVE) }
+    }
+
+    fun stillOn(seasonId: Long) {
+        update { copy(stillOn = stillOn + seasonId) }
+        viewModelScope.launch { repo.confirmSeason(seasonId) }
+    }
+
     fun clear(t: Thought) {
         sorted(t, Copy.CLEARED)
         viewModelScope.launch { repo.clearThought(t.id) }
@@ -133,6 +172,7 @@ class SennightViewModel @Inject constructor(private val repo: TendRepository, pr
             booked = p.upkeep.filter { it.id in state.booked }.map { it.name },
             upkeepDone = p.upkeep.filter { it.id in state.upkeepDone }.map { it.name },
             givenADay = state.sorted.values.count { it.label in DayOfWeek.entries.map(Copy::weekday) },
+            steps = p.projectSteps.filter { it.step.id in state.plannedSteps }.map { it.projectName },
             days = p.planned.map { it.name to state.days[it.anchorId].orEmpty() },
             wake = state.wake,
         )

@@ -134,4 +134,22 @@ class TodayBuilderTest {
         val after = TodayBuilder.build(ticked, sunday.atTime(11, 0), TodayFixtures.zone).rows.filterIsInstance<RowUi.Thing>()
         assertTrue(after.single { it.title == "Manscaping" }.done)
     }
+
+    @Test fun aStepGivenTodayShowsWithItsProject() {
+        val (snap, now) = TodayFixtures.projects
+        val planned = snap.copy(steps = listOf(TodayFixtures.step(1, 0, "Check you have a provisional licence", planned = now.toLocalDate())))
+        val row = TodayBuilder.build(planned, now, TodayFixtures.zone).rows.filterIsInstance<RowUi.Thing>().single()
+        assertEquals("Check you have a provisional licence", row.title)
+        assertEquals("Learn to drive", row.detail)
+        assertEquals("step:1", row.ref)
+        // Not on other days.
+        assertTrue(TodayBuilder.build(planned, now.plusDays(1), TodayFixtures.zone).rows.none { it is RowUi.Thing })
+    }
+
+    @Test fun aBusySeasonPutsTheSmallestVersionFirst() {
+        val (snap, now) = TodayFixtures.morning
+        val busy = snap.copy(seasons = listOf(com.norgrove.tend.data.db.Season(1, "Extension build", com.norgrove.tend.rules.SeasonKind.BUSY, now.toLocalDate().minusDays(1), now.toLocalDate().plusDays(30), createdOn = now.toLocalDate())))
+        val hero = TodayBuilder.build(busy, now, TodayFixtures.zone).hero as HeroUi.Anchor
+        assertTrue(hero.smallestChosen)
+    }
 }

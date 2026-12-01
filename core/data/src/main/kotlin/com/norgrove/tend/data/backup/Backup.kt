@@ -40,10 +40,12 @@ data class TendExport(
     val projects: List<Project> = emptyList(),
     val steps: List<Step> = emptyList(),
     val seasons: List<Season> = emptyList(),
+    /** Added in version 5. Claude's key is never exported. */
+    val notes: List<com.norgrove.tend.data.db.NoteAboutMe> = emptyList(),
 ) {
     companion object {
         const val FORMAT = "tend"
-        const val VERSION = 4
+        const val VERSION = 5
     }
 }
 
@@ -81,12 +83,13 @@ class Backup @Inject constructor(private val dao: TendDao) {
             projects = dao.projectsNow(),
             steps = dao.stepsNow(),
             seasons = dao.seasonsNow(),
+            notes = dao.notesNow(),
         ),
     )
 
     /** Replaces everything with the file's contents, all at once. */
     suspend fun import(text: String) {
         val e = decode(text)
-        dao.replaceAll(e.profile, e.ramp, e.week, e.anchors, e.activity, e.thoughts, e.upkeep, e.looseEnds, e.checkIns, e.anchorWeeks, e.projects, e.steps, e.seasons)
+        dao.replaceAll(e.profile, e.ramp, e.week, e.anchors, e.activity, e.thoughts, e.upkeep, e.looseEnds, e.checkIns, e.anchorWeeks, e.projects, e.steps, e.seasons, e.notes)
     }
 }

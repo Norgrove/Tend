@@ -279,6 +279,32 @@ class TendRepository @Inject constructor(
         dao.seasonsNow().firstOrNull { it.id == id }?.let { dao.upsertSeason(it.copy(confirmed = true)) }
     }
 
+    // Notes about me, and what Claude cost
+
+    fun notes(): Flow<List<com.norgrove.tend.data.db.NoteAboutMe>> = dao.notes()
+
+    suspend fun notesNow() = dao.notesNow()
+
+    suspend fun addNote(text: String) {
+        val t = text.trim()
+        if (t.isNotEmpty()) dao.upsertNote(com.norgrove.tend.data.db.NoteAboutMe(text = t, added = now()))
+    }
+
+    suspend fun deleteNote(id: Long) = dao.deleteNote(id)
+
+    fun month(): String = today().toString().take(7)
+
+    fun usage(): Flow<com.norgrove.tend.data.db.AiUsage?> = dao.usage(month())
+
+    suspend fun usageNow() = dao.usageNow(month())
+
+    suspend fun addUsage(input: Long, output: Long, searches: Long, costMicros: Long) {
+        val u = dao.usageNow(month()) ?: com.norgrove.tend.data.db.AiUsage(month())
+        dao.upsertUsage(u.copy(inputTokens = u.inputTokens + input, outputTokens = u.outputTokens + output, searches = u.searches + searches, costMicros = u.costMicros + costMicros))
+    }
+
+    suspend fun keepReflection(weekStart: LocalDate, text: String?) = dao.setReflection(weekStart, text)
+
     // Sennight
 
     fun checkIn(weekStart: LocalDate): Flow<CheckIn?> = dao.checkIn(weekStart)

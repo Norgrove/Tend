@@ -9,8 +9,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities = [DayPattern::class, WakeRamp::class, Anchor::class, Activity::class, Profile::class, Thought::class,
         UpkeepItem::class, LooseEndItem::class, CheckIn::class, AnchorWeek::class,
-        Project::class, Step::class, Season::class],
-    version = 5,
+        Project::class, Step::class, Season::class, NoteAboutMe::class, AiUsage::class],
+    version = 6,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -99,6 +99,20 @@ abstract class TendDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        /** Phase 5: notes about me, where a step's facts came from, Claude's reflection, and what Claude cost. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `Step` ADD COLUMN `source` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `Step` ADD COLUMN `checkedOn` TEXT")
+                db.execSQL("ALTER TABLE `CheckIn` ADD COLUMN `reflection` TEXT")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `NoteAboutMe` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `text` TEXT NOT NULL, `added` INTEGER NOT NULL)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `AiUsage` (`month` TEXT NOT NULL, `inputTokens` INTEGER NOT NULL, `outputTokens` INTEGER NOT NULL, " +
+                        "`searches` INTEGER NOT NULL, `costMicros` INTEGER NOT NULL, PRIMARY KEY(`month`))",
+                )
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
     }
 }

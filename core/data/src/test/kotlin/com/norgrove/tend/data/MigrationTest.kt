@@ -139,4 +139,27 @@ class MigrationTest {
         }
         db.close()
     }
+
+    @Test fun fiveToSixAddsNotesAndStepSources() {
+        helper.createDatabase(name, 5).use { db ->
+            db.execSQL("INSERT INTO Project (id, name, why, state, targetDate, seasonId, obstacle, ifHard, waitingOn, waitingSince, nudgeOn, createdOn, changedOn, sortOrder) VALUES (1, 'Learn to drive', '', 'ACTIVE', NULL, NULL, '', '', NULL, NULL, NULL, '2026-12-01', '2026-12-01', 0)")
+            db.execSQL("INSERT INTO Step (id, projectId, sortOrder, text, hint, doneOn, plannedOn, createdOn) VALUES (1, 1, 0, 'Check you have a provisional licence', '', NULL, NULL, '2026-12-01')")
+        }
+        helper.runMigrationsAndValidate(name, 6, true, TendDatabase.MIGRATION_5_6).close()
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), TendDatabase::class.java, name)
+            .addMigrations(*TendDatabase.MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        runBlocking {
+            val step = db.dao().stepsNow().single()
+            assertEquals("", step.source)
+            val repo = TendRepository(db.dao(), java.time.Clock.systemUTC())
+            repo.addNote("Husband is a light sleeper: alarms on the watch only")
+            repo.addUsage(1000, 200, 1, 12_000)
+            repo.addUsage(500, 100, 0, 3_000)
+            assertEquals(1, db.dao().notesNow().size)
+            assertEquals(15_000L, repo.usageNow()!!.costMicros)
+        }
+        db.close()
+    }
 }

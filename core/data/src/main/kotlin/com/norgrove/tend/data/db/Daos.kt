@@ -179,6 +179,31 @@ interface TendDao {
 
     @Query("DELETE FROM Season WHERE id = :id") suspend fun deleteSeason(id: Long)
 
+    @Query("SELECT * FROM NoteAboutMe ORDER BY added, id")
+    fun notes(): Flow<List<NoteAboutMe>>
+
+    @Query("SELECT * FROM NoteAboutMe ORDER BY added, id")
+    suspend fun notesNow(): List<NoteAboutMe>
+
+    @Upsert suspend fun upsertNote(n: NoteAboutMe): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertNotes(items: List<NoteAboutMe>)
+
+    @Query("DELETE FROM NoteAboutMe WHERE id = :id") suspend fun deleteNote(id: Long)
+
+    @Query("DELETE FROM NoteAboutMe") suspend fun clearNotes()
+
+    @Query("SELECT * FROM AiUsage WHERE month = :month")
+    fun usage(month: String): Flow<AiUsage?>
+
+    @Query("SELECT * FROM AiUsage WHERE month = :month")
+    suspend fun usageNow(month: String): AiUsage?
+
+    @Upsert suspend fun upsertUsage(u: AiUsage)
+
+    @Query("UPDATE CheckIn SET reflection = :text WHERE weekStart = :weekStart")
+    suspend fun setReflection(weekStart: LocalDate, text: String?)
+
     @Query("DELETE FROM Project") suspend fun clearProjects()
     @Query("DELETE FROM Step") suspend fun clearSteps()
     @Query("DELETE FROM Season") suspend fun clearSeasons()
@@ -210,8 +235,9 @@ interface TendDao {
         projects: List<Project> = emptyList(),
         steps: List<Step> = emptyList(),
         seasons: List<Season> = emptyList(),
+        notes: List<NoteAboutMe> = emptyList(),
     ) {
-        clearProjects(); clearSteps(); clearSeasons()
+        clearProjects(); clearSteps(); clearSeasons(); clearNotes()
         clearActivities(); clearAnchors(); clearDayPatterns(); clearRamp(); clearProfile(); clearThoughts()
         clearUpkeep(); clearLooseEnds(); clearCheckIns(); clearAnchorWeeks()
         profile?.let { upsertProfile(it) }
@@ -227,5 +253,6 @@ interface TendDao {
         insertProjects(projects)
         insertSteps(steps)
         insertSeasons(seasons)
+        insertNotes(notes)
     }
 }

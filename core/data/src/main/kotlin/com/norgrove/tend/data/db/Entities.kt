@@ -140,6 +140,8 @@ data class CheckIn(
     /** The "Week sorted" line, as it was. */
     val summary: String,
     @Serializable(InstantSerializer::class) val finishedAt: Instant,
+    /** Claude's one observation and suggestion, kept only if Jake chose to keep it. */
+    val reflection: String? = null,
 )
 
 /** An anchor's days chosen in Sennight for one week. Other weeks keep the anchor's own days. */
@@ -188,6 +190,9 @@ data class Step(
     @Serializable(LocalDateSerializer::class) val doneOn: LocalDate? = null,
     @Serializable(LocalDateSerializer::class) val plannedOn: LocalDate? = null,
     @Serializable(LocalDateSerializer::class) val createdOn: LocalDate,
+    /** Where a looked-up fact came from (a draft from Claude), and when it was last checked. */
+    @androidx.room.ColumnInfo(defaultValue = "") val source: String = "",
+    @Serializable(LocalDateSerializer::class) val checkedOn: LocalDate? = null,
 )
 
 /** A stretch of life with dates. */
@@ -201,4 +206,25 @@ data class Season(
     @Serializable(LocalDateSerializer::class) val end: LocalDate,
     val confirmed: Boolean = true,
     @Serializable(LocalDateSerializer::class) val createdOn: LocalDate,
+)
+
+/** Free-text context for Claude, written by Jake. Readable in Settings with the rest of the pack. */
+@Serializable
+@Entity
+data class NoteAboutMe(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val text: String,
+    @Serializable(InstantSerializer::class) val added: Instant,
+)
+
+/** What Claude cost in a month ("2026-12"), from each response's usage. */
+@Serializable
+@Entity
+data class AiUsage(
+    @PrimaryKey val month: String,
+    val inputTokens: Long = 0,
+    val outputTokens: Long = 0,
+    val searches: Long = 0,
+    /** In millionths of a US dollar, so it adds up exactly. */
+    val costMicros: Long = 0,
 )

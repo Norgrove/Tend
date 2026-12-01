@@ -22,8 +22,6 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
-import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -75,12 +73,14 @@ fun CaptureContent() {
                 .background(ImageProvider(R.drawable.widget_card_top)),
         ) {
             Box(GlanceModifier.fillMaxSize().cornerRadius(28.dp).background(ImageProvider(R.drawable.widget_grain))) {}
-            Box(GlanceModifier.fillMaxSize().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(GlanceModifier.width(2.dp).height(22.dp).background(ImageProvider(R.drawable.widget_cursor))) {}
-                    Spacer(GlanceModifier.width(6.dp))
-                    TendText(Copy.NEW_THOUGHT, WidgetText.Large, WidgetColors.onSurfaceVariant)
-                }
+            // Layered, not a row: a row stays as tall as the cursor and would squash two lines of text.
+            val placeholder = setText(context, Copy.NEW_THOUGHT, WidgetText.Large.spec, context.dpPx(size.width - 32.dp - 8.dp))
+            val line = (placeholder.lineHeight / context.resources.displayMetrics.density).dp
+            Box(GlanceModifier.fillMaxSize().padding(start = 16.dp, top = 16.dp + line * 0.1f)) {
+                Box(GlanceModifier.width(2.dp).height(line * 0.8f).background(ImageProvider(R.drawable.widget_cursor))) {}
+            }
+            Box(GlanceModifier.fillMaxSize().padding(start = 16.dp + 8.dp, top = 16.dp, end = 16.dp)) {
+                TendText(placeholder, WidgetColors.onSurfaceVariant)
             }
             Box(GlanceModifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomEnd) {
                 Box(GlanceModifier.size(40.dp).background(ImageProvider(R.drawable.widget_disc_secondary)), contentAlignment = Alignment.Center) {

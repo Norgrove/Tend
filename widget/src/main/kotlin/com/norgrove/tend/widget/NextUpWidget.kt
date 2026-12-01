@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -56,11 +56,10 @@ import java.time.LocalDateTime
 class NextUpWidget : GlanceAppWidget() {
     companion object {
         val TICKED = longPreferencesKey("ticked")
-        private val SMALL = DpSize(150.dp, 150.dp)
-        private val WIDE = DpSize(300.dp, 150.dp)
     }
 
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
+    // Exact, so the words are fitted to the widget's real size, not a nearby bucket.
+    override val sizeMode = SizeMode.Exact
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -86,13 +85,79 @@ class NextUpWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = NextUpWidget()
 }
 
-/** Done's width beside the words in the wide layout. */
+/** Done's width when it sits beside the words, bottom right, in a wider widget. */
 private val DONE_WIDE = 128.dp
+private val PAD = 16.dp
+private val BUTTON = 48.dp
+private val GAP = 12.dp
+
+/** How Next up's words are set for one size. */
+private class NextUpPlan(val label: SetText?, val title: SetText, val line: SetText?)
+
+/**
+ * Fits the words to the widget's real size. In order of preference: the biggest title on the
+ * type scale that wraps without breaking a word, the label's time always kept, the supporting
+ * line kept while there's room. Words sit at the top; Done at the bottom, full width when
+ * narrow, or bottom right when there's room, with the words wrapping short of it if they'd meet.
+ */
+private fun plan(context: Context, state: NextUpState, width: Dp, height: Dp): NextUpPlan {
+    val hasButton = state.anchorId != null
+    val beside = hasButton && width >= BESIDE_FROM
+    val full = context.dpPx(width - PAD * 2)
+    val side = context.dpPx(width - PAD * 2 - DONE_WIDE - GAP)
+    val tall = context.dpPx(height - PAD * 2)
+    val belowButton = context.dpPx(height - PAD * 2 - BUTTON - GAP)
+    val small = context.dpPx(4.dp)
+    // The dot stays with the word before it, so a wrapped label reads "Next up ·" then "12:30".
+    val labelText = state.label.replace(" · ", "\u00A0· ")
+    fun stack(room: Int, size: Pair<Float, Float>, withLine: Boolean): NextUpPlan {
+        val label = labelText.takeIf { it.isNotEmpty() }?.let { setText(context, it, WidgetText.Label.spec, room) }
+        val title = setText(context, state.title, WidgetText.Title.spec.copy(sizeSp = size.first, lineHeightSp = size.second, maxLines = 3), room)
+        val line = if (withLine && state.line.isNotEmpty()) setText(context, state.line, WidgetText.Body.spec, room) else null
+        return NextUpPlan(label, title, line)
+    }
+    fun NextUpPlan.height() = (label?.height?.plus(small) ?: 0) + title.height + (line?.height ?: 0)
+    fun NextUpPlan.clean() = (label?.fits ?: true) && title.fits && (line?.fits ?: true)
+    for (withLine in listOf(true, false)) for (size in TitleSizes) {
+        // Above Done (or with no Done) the words get the room left over; beside it, the whole height.
+        val options = buildList {
+            add(full to (if (hasButton) belowButton else tall))
+            if (beside) add(side to tall)
+        }
+        for ((room, space) in options) {
+            val p = stack(room, size, withLine)
+            // A three-line title only at the smallest size.
+            if (p.title.layout.lineCount == 3 && size != TitleSizes.last()) continue
+            if (p.clean() && p.height() <= space) return p
+        }
+    }
+    // Nothing fits cleanly (very large text in a small widget): the smallest title, cut with "…",
+    // the label kept whole (its time matters most), the supporting line only if there's still room.
+    val room = if (hasButton) belowButton else tall
+    val last = TitleSizes.last()
+    val label = labelText.takeIf { it.isNotEmpty() }?.let { setText(context, it, WidgetText.Label.spec, full) }
+    val used = label?.height?.plus(small) ?: 0
+    val oneTitleLine = setText(context, "Ag", WidgetText.Title.spec.copy(sizeSp = last.first, lineHeightSp = last.second, maxLines = 1), full).height
+    val lines = ((room - used) / oneTitleLine.coerceAtLeast(1)).coerceIn(1, 3)
+    // Never split a word across lines: with fewer lines it ends in "…" instead.
+    val title = (lines downTo 1).asSequence()
+        .map { setText(context, state.title, WidgetText.Title.spec.copy(sizeSp = last.first, lineHeightSp = last.second, maxLines = it), full) }
+        .firstOrNull { !it.brokenWord }
+        ?: setText(context, state.title, WidgetText.Title.spec.copy(sizeSp = last.first, lineHeightSp = last.second, maxLines = 1), full)
+    val line = setText(context, state.line, WidgetText.Body.spec.copy(maxLines = 1), full)
+        .takeIf { state.line.isNotEmpty() && used + title.height + it.height <= room }
+    return NextUpPlan(label, title, line)
+}
+
+/** From this width Done sits bottom right instead of across the bottom. */
+private val BESIDE_FROM = 260.dp
 
 @Composable
 fun NextUpContent(state: NextUpState, ticked: Long?) {
     val context = androidx.glance.LocalContext.current
-    val wide = LocalSize.current.width >= 280.dp
+    val size = LocalSize.current
+    val words = plan(context, state, size.width, size.height)
+    val beside = state.anchorId != null && size.width >= BESIDE_FROM
     Box(
         GlanceModifier
             .fillMaxSize()
@@ -102,26 +167,20 @@ fun NextUpContent(state: NextUpState, ticked: Long?) {
     ) {
         Box(GlanceModifier.fillMaxSize().cornerRadius(28.dp).background(ImageProvider(R.drawable.widget_grain))) {}
         // Layered rather than weighted: the words at the top, Done at the bottom.
-        Box(
-            // When wide, the words stop short of Done so a long title wraps instead of running under it.
-            GlanceModifier.fillMaxSize().padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = if (wide && state.anchorId != null) 16.dp + DONE_WIDE + 16.dp else 16.dp)
-                .semantics { contentDescription = state.spoken },
-            contentAlignment = if (wide) Alignment.BottomStart else Alignment.TopStart,
-        ) {
-            Column { Words(state, LocalSize.current.width - 32.dp - if (wide && state.anchorId != null) DONE_WIDE + 16.dp else 0.dp) }
+        Box(GlanceModifier.fillMaxSize().padding(PAD).semantics { contentDescription = state.spoken }, contentAlignment = Alignment.TopStart) {
+            Column {
+                words.label?.let {
+                    TendText(it, WidgetColors.onContainer)
+                    Spacer(GlanceModifier.height(4.dp))
+                }
+                TendText(words.title, WidgetColors.onContainer)
+                words.line?.let { TendText(it, WidgetColors.onContainer) }
+            }
         }
-        Box(GlanceModifier.fillMaxSize().padding(16.dp), contentAlignment = if (wide) Alignment.BottomEnd else Alignment.BottomStart) {
-            DoneButton(state, ticked, if (wide) GlanceModifier.width(DONE_WIDE) else GlanceModifier.fillMaxWidth())
+        Box(GlanceModifier.fillMaxSize().padding(PAD), contentAlignment = if (beside) Alignment.BottomEnd else Alignment.BottomStart) {
+            DoneButton(state, ticked, if (beside) GlanceModifier.width(DONE_WIDE) else GlanceModifier.fillMaxWidth())
         }
     }
-}
-
-@Composable
-private fun Words(state: NextUpState, room: androidx.compose.ui.unit.Dp) {
-    if (state.label.isNotEmpty()) TendText(state.label, WidgetText.Label, WidgetColors.onContainer, maxWidth = room)
-    Spacer(GlanceModifier.height(4.dp))
-    TendText(state.title, WidgetText.Title, WidgetColors.onContainer, maxWidth = room)
-    TendText(state.line, if (state.anchorId != null) WidgetText.BodyOneLine else WidgetText.Body, WidgetColors.onContainer, maxWidth = room)
 }
 
 @Composable

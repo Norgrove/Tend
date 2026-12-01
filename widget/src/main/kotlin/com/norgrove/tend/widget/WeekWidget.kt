@@ -75,31 +75,46 @@ fun WeekContent(state: WeekState) {
         GlanceModifier
             .fillMaxSize()
             .cornerRadius(28.dp)
-            .background(ImageProvider(R.drawable.widget_bg_surface))
+            .background(ImageProvider(R.drawable.widget_bg_week))
             .clickable(actionStartActivity(context.openAppIntent())),
     ) {
         Box(GlanceModifier.fillMaxSize().cornerRadius(28.dp).background(ImageProvider(R.drawable.widget_grain))) {}
-        // One row tall, it's just the circles; taller, "This week" and the flower sit above them.
-        val roomy = LocalSize.current.height >= 120.dp
-        Column(
-            GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = if (roomy) 16.dp else 8.dp).semantics { contentDescription = state.spoken },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (roomy) {
+        val size = LocalSize.current
+        // One row tall, it's just the circles; taller, "This week" and the flower sit at the top
+        // and the circles grow into the space below.
+        val roomy = size.height >= 120.dp
+        val pad = if (roomy) 16.dp else 8.dp
+        val title = setText(context, "This week", WidgetText.Heading.spec, context.dpPx(size.width - 72.dp))
+        val heading = if (roomy) (maxOf(title.height, context.dpPx(24.dp)) / context.resources.displayMetrics.density).dp + 8.dp else 0.dp
+        val letter = setText(context, "M", WidgetText.LabelCentred.spec, context.dpPx(40.dp))
+        val letterDp = (letter.height / context.resources.displayMetrics.density).dp
+        val column = (size.width - 32.dp) / 7
+        // Each circle keeps a little air either side, never touching its neighbour.
+        val disc = minOf(column - 8.dp, size.height - pad * 2 - heading - 4.dp - letterDp, if (roomy) 44.dp else 36.dp).coerceAtLeast(20.dp)
+        if (roomy) {
+            Box(GlanceModifier.fillMaxSize().padding(16.dp)) {
                 Box(GlanceModifier.fillMaxWidth()) {
-                    TendText("This week", WidgetText.Heading, WidgetColors.onSurfaceVariant)
+                    TendText(title, WidgetColors.onSurfaceVariant)
                     Box(GlanceModifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                         Image(ImageProvider(R.drawable.widget_flower), null, GlanceModifier.size(24.dp))
                     }
                 }
-                Spacer(GlanceModifier.height(12.dp))
             }
+        }
+        Box(
+            GlanceModifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = pad + heading, bottom = pad).semantics { contentDescription = state.spoken },
+            contentAlignment = Alignment.Center,
+        ) {
             Row(GlanceModifier.fillMaxWidth()) {
                 state.days.forEach { d ->
                     Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Disc(d)
+                        Disc(d, disc)
                         Spacer(GlanceModifier.height(4.dp))
-                        TendText(d.letter, WidgetText.LabelCentred, if (d.isToday) WidgetColors.onSurface else WidgetColors.onSurfaceVariant, GlanceModifier.fillMaxWidth(), maxWidth = 40.dp)
+                        TendText(
+                            setText(context, d.letter, WidgetText.LabelCentred.spec, context.dpPx(40.dp)),
+                            if (d.isToday) WidgetColors.onSurface else WidgetColors.onSurfaceVariant,
+                            GlanceModifier.fillMaxWidth(), centred = true,
+                        )
                     }
                 }
             }
@@ -108,17 +123,18 @@ fun WeekContent(state: WeekState) {
 }
 
 @Composable
-private fun Disc(d: WidgetDay) {
+private fun Disc(d: WidgetDay, size: androidx.compose.ui.unit.Dp) {
     val bg = when {
         d.heart -> R.drawable.widget_disc_heart
         d.filled -> R.drawable.widget_disc_filled
         else -> R.drawable.widget_disc_empty
     }
-    Box(GlanceModifier.size(36.dp).background(ImageProvider(bg)), contentAlignment = Alignment.Center) {
+    Box(GlanceModifier.size(size).background(ImageProvider(bg)), contentAlignment = Alignment.Center) {
+        val mark = size / 2
         when {
-            d.heart -> Image(ImageProvider(R.drawable.widget_ic_heart), null, GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(WidgetColors.onTertiary.provider))
-            d.filled -> Image(ImageProvider(R.drawable.widget_ic_check), null, GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(WidgetColors.onPrimary.provider))
-            d.isToday -> Image(ImageProvider(arcs[d.arcStep]), null, GlanceModifier.size(36.dp))
+            d.heart -> Image(ImageProvider(R.drawable.widget_ic_heart), null, GlanceModifier.size(mark), colorFilter = ColorFilter.tint(WidgetColors.onTertiary.provider))
+            d.filled -> Image(ImageProvider(R.drawable.widget_ic_check), null, GlanceModifier.size(mark), colorFilter = ColorFilter.tint(WidgetColors.onPrimary.provider))
+            d.isToday -> Image(ImageProvider(arcs[d.arcStep]), null, GlanceModifier.size(size))
         }
     }
 }

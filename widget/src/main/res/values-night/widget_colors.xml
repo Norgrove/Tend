@@ -6,6 +6,7 @@
     <color name="widget_primary_container">#43614D</color>
     <color name="widget_on_primary_container">#F3F6EE</color>
     <color name="widget_surface_lowest">#040806</color>
+    <color name="widget_week_bg">#16221C</color>
     <color name="widget_surface_high">#203026</color>
     <color name="widget_on_surface">#F3F6EE</color>
     <color name="widget_on_surface_variant">#A6B1A3</color>

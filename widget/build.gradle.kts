@@ -19,6 +19,10 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // ./gradlew :widget:testDebugUnitTest -Ptend.crit renders every widget at every size to build/crit.
+            it.systemProperty("tend.crit", if (project.hasProperty("tend.crit")) "true" else "false")
+        }
     }
 }
 

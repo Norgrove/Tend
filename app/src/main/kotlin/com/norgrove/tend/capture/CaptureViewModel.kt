@@ -54,11 +54,11 @@ class CaptureViewModel @Inject constructor(
         when (share) {
             is IncomingShare.Words -> {
                 val s = com.norgrove.tend.rules.Thoughts.parseShare(share.text, share.subject)
-                if (s.url != null) setLink(s)
+                if (s.url != null) attachLink(s)
                 if (s.note.isNotEmpty()) draft.setTextAndPlaceCursorAtEnd(s.note)
             }
             is IncomingShare.Photo -> {
-                photos.save(share.uri)?.let { setPhoto(it) }
+                photos.save(share.uri)?.let { attachPhoto(it) }
                 share.text?.trim()?.takeIf { it.isNotEmpty() }?.let { draft.setTextAndPlaceCursorAtEnd(it) }
             }
         }
@@ -72,16 +72,16 @@ class CaptureViewModel @Inject constructor(
 
     /** A photo from the picker. One per thought: a new one takes the place of the old. */
     fun addPhoto(uri: android.net.Uri) = viewModelScope.launch {
-        photos.save(uri)?.let { setPhoto(it) }
+        photos.save(uri)?.let { attachPhoto(it) }
     }
 
-    private fun setPhoto(p: com.norgrove.tend.data.photos.SavedPhoto) {
+    private fun attachPhoto(p: com.norgrove.tend.data.photos.SavedPhoto) {
         photo?.let { photos.discard(it.name) }
         photo = p
         link = null
     }
 
-    private fun setLink(s: com.norgrove.tend.rules.Shared) {
+    private fun attachLink(s: com.norgrove.tend.rules.Shared) {
         photo?.let { photos.discard(it.name) }
         photo = null
         link = s

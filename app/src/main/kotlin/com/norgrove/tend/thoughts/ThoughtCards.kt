@@ -85,6 +85,7 @@ fun ThoughtCard(thought: Thought, onClick: (() -> Unit)?, modifier: Modifier = M
         .fillMaxWidth()
         .clip(shape)
         .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Open", onClick = onClick) else Modifier)
+    val url = thought.url
     when {
         thought.imagePath != null -> {
             val photo = rememberThoughtPhoto(thought.imagePath)
@@ -98,7 +99,7 @@ fun ThoughtCard(thought: Thought, onClick: (() -> Unit)?, modifier: Modifier = M
                 photo?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
         }
-        thought.url != null -> Column(
+        url != null -> Column(
             base
                 .then(if (height != null) Modifier.height(height) else Modifier)
                 .background(Tend.surfaces.rowToDo)
@@ -109,13 +110,13 @@ fun ThoughtCard(thought: Thought, onClick: (() -> Unit)?, modifier: Modifier = M
         ) {
             Icon(TendIcons.Link, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
             Text(
-                thought.linkTitle ?: thought.text.ifBlank { thought.url },
+                thought.linkTitle ?: thought.text.ifBlank { url },
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.onSurface,
                 maxLines = if (height != null) 2 else 5,
                 overflow = TextOverflow.Ellipsis,
             )
-            Thoughts.siteOf(thought.url)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1) }
+            Thoughts.siteOf(url)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1) }
         }
         else -> Box(
             base

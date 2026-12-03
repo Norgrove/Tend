@@ -160,6 +160,7 @@ fun ThoughtsContent(ui: ThoughtsUi, openId: Long, onBack: () -> Unit, actions: T
                 contentKey = { it?.id ?: 0L },
                 label = "thought",
             ) { thought ->
+                @Composable
                 fun Modifier.shared(id: Long) = sharedBounds(
                     rememberSharedContentState("thought-$id"),
                     animatedVisibilityScope = this@AnimatedContent,
@@ -325,10 +326,11 @@ private fun Opened(
                         .padding(horizontal = 16.dp, vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (thought.url != null) {
+                    val url = thought.url
+                    if (url != null) {
                         Icon(TendIcons.Link, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
-                        Text(thought.linkTitle ?: thought.url, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                        com.norgrove.tend.rules.Thoughts.siteOf(thought.url)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant) }
+                        Text(thought.linkTitle ?: url, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                        com.norgrove.tend.rules.Thoughts.siteOf(url)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant) }
                     } else {
                         Text(thought.text, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
                     }

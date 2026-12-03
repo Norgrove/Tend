@@ -163,7 +163,7 @@ class MigrationTest {
         db.close()
     }
 
-    @Test fun sixToSevenKeepsThoughtsAndLetsThemBeKept() {
+    @Test fun sixToSevenPutsEveryThoughtInTheGallery() {
         helper.createDatabase(name, 6).use { db ->
             db.execSQL("INSERT INTO Thought (id, text, created, turnedInto) VALUES (1, 'Check when touch rugby restarts', 1764763200000, NULL)")
         }
@@ -177,13 +177,25 @@ class MigrationTest {
             val thought = dao.waitingThoughtsNow().single()
             assertEquals(null, thought.imagePath)
             val repo = TendRepository(dao, java.time.Clock.systemUTC())
-            repo.keepThought(thought)
-            assertEquals(0, dao.waitingThoughtCount())
-            assertEquals(listOf("Check when touch rugby restarts"), dao.keptThoughtsNow().map { it.text })
+            // A waiting thought is in the gallery straight away.
+            assertEquals(1, repo.galleryThoughts().first().size)
+            // Sorted into a project, it stays in the gallery, tagged to that project.
+            repo.thoughtToProject(thought)
+            val tagged = dao.thoughtNow(thought.id)!!
+            assertEquals("project", tagged.turnedInto)
+            assertEquals(listOf(thought.id), repo.galleryThoughtsFor(tagged.projectId!!).first().map { it.id })
+            // Let go, it leaves; Undo puts it back as it was.
             repo.letThoughtGo(thought.id)
-            assertEquals(0, dao.keptThoughtsNow().size)
-            repo.restoreKeptThought(thought.id)
-            assertEquals(1, dao.keptThoughtsNow().size)
+            assertEquals(0, repo.galleryThoughts().first().size)
+            repo.restoreThoughtTo(thought.id, "project")
+            assertEquals(1, repo.galleryThoughts().first().size)
+            // Left unsorted at the end of Sennight, it stops waiting and stays in the gallery.
+            repo.saveThought("Bowie needs a Christmas present")
+            val waiting = dao.waitingThoughtsNow().single()
+            repo.leaveInGallery(listOf(waiting.id))
+            assertEquals(0, dao.waitingThoughtCount())
+            assertEquals(2, repo.galleryThoughts().first().size)
+            assertEquals(listOf(waiting.id), dao.keptThoughtsNow().map { it.id })
             // A photo or a link is enough on its own; nothing at all saves nothing.
             assertTrue(repo.saveThought("", imagePath = "a.jpg", url = null, linkTitle = null, colour = null))
             assertTrue(repo.saveThought("", imagePath = null, url = "https://example.com", linkTitle = "  ", colour = null))

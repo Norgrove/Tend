@@ -336,9 +336,18 @@ private fun Opened(
                     }
                 }
             }
-            thought.keptOn?.let {
+            run {
+                val day = thought.created.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                val became = when (thought.turnedInto) {
+                    "upkeep" -> "Upkeep"
+                    "season" -> "A season"
+                    else -> null
+                }
                 Spacer(Modifier.height(TendSpacing.screenTop))
-                Overline("Kept ${it.dayOfMonth} ${it.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}", Modifier.padding(start = TendSpacing.inset))
+                Overline(
+                    listOfNotNull("${day.dayOfMonth} ${day.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.UK)}", became).joinToString(" · "),
+                    Modifier.padding(start = TendSpacing.inset),
+                )
             }
             if ((thought.imagePath != null || thought.url != null) && thought.text.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))

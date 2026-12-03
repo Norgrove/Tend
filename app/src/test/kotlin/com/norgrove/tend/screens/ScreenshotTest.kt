@@ -397,6 +397,14 @@ class ScreenshotTest(private val mode: Mode) {
         )
     }
 
+    /** Week after Sennight, with nothing waiting: the newest thoughts as a row into the gallery. */
+    @Test fun weekWithThoughts() = shootAll("Week-thoughts") {
+        val (snap, now) = TodayFixtures.week
+        val done = com.norgrove.tend.data.db.CheckIn(TodayFixtures.monday, "Good", "", "Bags packed, haircut on the list. Gym Monday, Thursday and Friday. Up at 7:30.", now.atZone(TodayFixtures.zone).toInstant())
+        val ui = com.norgrove.tend.week.WeekBuilder.build(snap, emptyList(), done, now, TodayFixtures.zone).copy(gallery = kept.take(3))
+        WeekTab(ui.copy(routine = ui.routine.take(2)))
+    }
+
     @Test fun projectsTabWithThoughts() = shootAll("ProjectsTab-thoughts") {
         val (snap, now) = TodayFixtures.projects
         TendPage {

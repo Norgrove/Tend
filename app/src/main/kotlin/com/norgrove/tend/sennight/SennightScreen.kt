@@ -101,7 +101,6 @@ fun SennightRoute(onClose: () -> Unit, onSeason: (Long, String?) -> Unit = { _, 
             onDay = { t, d -> haptics.toggleOn(); vm.giveADay(t, d) },
             onUpkeep = { t, days -> haptics.toggleOn(); vm.makeUpkeep(t, days) },
             onKeep = { haptics.lightTick(); vm.keep(it) },
-            onKeepThought = { haptics.confirm(); vm.keepForGood(it) },
             onKeepAgain = { haptics.toggleOn(); vm.keepComingBack() },
             onLetGoAgain = { haptics.lightTick(); vm.letComingBackGo() },
             onClear = { haptics.lightTick(); vm.clear(it) },
@@ -144,7 +143,6 @@ data class SennightActions(
     val onDay: (Thought, LocalDate) -> Unit = { _, _ -> },
     val onUpkeep: (Thought, Int) -> Unit = { _, _ -> },
     val onKeep: (Thought) -> Unit = {},
-    val onKeepThought: (Thought) -> Unit = {},
     val onKeepAgain: () -> Unit = {},
     val onLetGoAgain: () -> Unit = {},
     val onClear: (Thought) -> Unit = {},
@@ -435,7 +433,6 @@ private fun Sorting(plan: SennightPlan, state: SennightState, actions: SennightA
                 TendChip("Make it upkeep", selected = open && state.choosing == "upkeep", onClick = { actions.onChoose(t.id, "upkeep") })
                 TendChip("Make it a project", selected = false, onClick = { actions.onMakeProject(t) })
                 TendChip("It's a season", selected = false, onClick = { actions.onMakeSeason(t) })
-                TendChip("Keep", selected = false, onClick = { actions.onKeepThought(t) })
                 TendChip("Next week", selected = false, onClick = { actions.onKeep(t) })
                 TendChip(Copy.CLEAR, selected = false, onClick = { actions.onClear(t) })
             }

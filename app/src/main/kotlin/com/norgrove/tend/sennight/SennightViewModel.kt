@@ -185,12 +185,6 @@ class SennightViewModel @Inject constructor(
     /** Waits for next week's Sennight. */
     fun keep(t: Thought) = sorted(t, "Next week")
 
-    /** Kept in Thoughts, under Projects (phase 6). */
-    fun keepForGood(t: Thought) {
-        sorted(t, "Kept")
-        viewModelScope.launch { repo.keepThought(t) }
-    }
-
     /** The thought that came back: kept for a while longer. It rests before it can come back again. */
     fun keepComingBack() {
         val t = plan?.comingBack ?: return
@@ -275,6 +269,7 @@ class SennightViewModel @Inject constructor(
                 val name = p.upkeep.first { it.id == id }.name
                 repo.addLooseEnd(name, date, upkeepId = id)
             }
+            repo.leaveInGallery(p.thoughts.map { it.id }.filter { it !in state.sorted })
             repo.finishSennight(p.weekStart, state.feel, note.text.toString(), sortedLine, state.days, state.wake)
             then()
         }

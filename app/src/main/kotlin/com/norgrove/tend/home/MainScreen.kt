@@ -96,6 +96,7 @@ fun MainScreen(
                         onClear = { capture.clear(it.id) },
                         onStartSennight = onStartSennight,
                         onAdd = { adding = true },
+                        onThoughts = onThoughts,
                         onRoutine = { tap ->
                             when (tap) {
                                 RoutineTap.Wake -> onEditWeek()

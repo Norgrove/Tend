@@ -221,21 +221,23 @@ class TendRepository @Inject constructor(
 
     // Kept thoughts (phase 6)
 
-    fun keptThoughts(): Flow<List<Thought>> = dao.keptThoughts()
+    /** The gallery: every thought not cleared, newest first. */
+    fun galleryThoughts(): Flow<List<Thought>> = dao.galleryThoughts()
 
-    fun keptThoughtsFor(projectId: Long): Flow<List<Thought>> = dao.keptThoughtsFor(projectId)
+    fun galleryThoughtsFor(projectId: Long): Flow<List<Thought>> = dao.galleryThoughtsFor(projectId)
+
+    /** At the end of Sennight, thoughts that weren't sorted stay in the gallery and stop waiting. */
+    suspend fun leaveInGallery(ids: List<Long>) { if (ids.isNotEmpty()) dao.leaveInGallery(ids, today()) }
+
+    /** Takes a let-go thought back to what it was before. */
+    suspend fun restoreThoughtTo(id: Long, turnedInto: String?) = dao.setThoughtTurnedInto(id, turnedInto)
 
     fun thought(id: Long): Flow<Thought?> = dao.thought(id)
-
-    /** Sennight keeps a thought: it leaves the inbox and goes to Thoughts, under Projects. */
-    suspend fun keepThought(thought: Thought, projectId: Long? = null) = dao.keepThought(thought.id, today(), projectId)
 
     suspend fun setThoughtProject(id: Long, projectId: Long?) = dao.setThoughtProject(id, projectId)
 
     /** Lets a kept thought go. Like Clear, it's a state, so Undo can bring it back. */
     suspend fun letThoughtGo(id: Long) = dao.setThoughtTurnedInto(id, THOUGHT_CLEARED)
-
-    suspend fun restoreKeptThought(id: Long) = dao.setThoughtTurnedInto(id, THOUGHT_KEPT)
 
     /** The kept thought Sennight may bring back this week, or null. */
     suspend fun thoughtComingBack(): Thought? {
@@ -317,7 +319,7 @@ class TendRepository @Inject constructor(
                 name = thought.text, why = "", state = com.norgrove.tend.rules.ProjectState.UP_NEXT, targetDate = null, seasonId = null,
                 obstacle = "", ifHard = "", createdOn = today(), changedOn = today(),
             ),
-        )
+        ).let { dao.setThoughtProject(thought.id, it) }
         dao.setThoughtTurnedInto(thought.id, "project")
     }
 

@@ -62,7 +62,7 @@ class ProjectsViewModel @Inject constructor(repo: TendRepository, clock: Clock) 
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The newest kept thoughts, for the quiet row at the bottom. */
-    val thoughts: StateFlow<List<com.norgrove.tend.data.db.Thought>> = repo.keptThoughts().map { it.take(3) }
+    val thoughts: StateFlow<List<com.norgrove.tend.data.db.Thought>> = repo.galleryThoughts().map { it.take(3) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 }
 

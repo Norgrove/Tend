@@ -39,7 +39,7 @@ class ThoughtsViewModel @Inject constructor(private val repo: TendRepository) : 
     var letGo: Long? by mutableStateOf(null)
         private set
 
-    val ui: StateFlow<ThoughtsUi> = combine(repo.keptThoughts(), repo.snapshot(), query, swatch) { kept, snap, q, s ->
+    val ui: StateFlow<ThoughtsUi> = combine(repo.galleryThoughts(), repo.snapshot(), query, swatch) { kept, snap, q, s ->
         val swatches = kept.mapNotNull { t -> t.colour?.let { Swatch.of(it) } }.toSet()
         val picked = s?.takeIf { it in swatches }
         ThoughtsUi(
@@ -64,7 +64,11 @@ class ThoughtsViewModel @Inject constructor(private val repo: TendRepository) : 
 
     fun setProject(id: Long, projectId: Long?) = viewModelScope.launch { repo.setThoughtProject(id, projectId) }
 
+    /** What the let-go thought was before, so Undo puts it back as it was. */
+    private var before: String? = null
+
     fun letGo(id: Long) {
+        before = ui.value.all.firstOrNull { it.id == id }?.turnedInto
         letGo = id
         viewModelScope.launch { repo.letThoughtGo(id) }
     }
@@ -72,7 +76,7 @@ class ThoughtsViewModel @Inject constructor(private val repo: TendRepository) : 
     fun undoLetGo() {
         val id = letGo ?: return
         letGo = null
-        viewModelScope.launch { repo.restoreKeptThought(id) }
+        viewModelScope.launch { repo.restoreThoughtTo(id, before) }
     }
 
     fun letGoShown() {

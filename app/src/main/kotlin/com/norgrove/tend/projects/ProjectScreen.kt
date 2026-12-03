@@ -131,7 +131,7 @@ class ProjectViewModel @Inject constructor(
         id = projectId
         ui = repo.snapshot().map { ProjectsBuilder.project(it, projectId, LocalDate.now(clock)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-        thoughts = repo.keptThoughtsFor(projectId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        thoughts = repo.galleryThoughtsFor(projectId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }
 
     private suspend fun project() = repo.snapshot().first().projects.first { it.id == id }

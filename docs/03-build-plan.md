@@ -133,7 +133,6 @@ Each interaction pairs one motion with at most one haptic. Celebration is small 
 | Moment | Motion | Haptic |
 | --- | --- | --- |
 | Tap a card | The card grows into the opened thought (a container transform). | None |
-| Keep in Sennight | The card shrinks towards the Projects tab, like the dot after saving a thought. | Confirm |
 | Let go | The card fades and the grid closes up on a spring, with Undo. | Light tick |
 | Search by colour | The grid reflows to the matching cards on a spring. | None |
 
@@ -189,7 +188,7 @@ Each phase ends with a gate: you live with it before the next one starts.
 3. **Week and Sennight** → gate: two Sennights done
 4. **Projects and seasons** → gate: the driving project running in it
 5. **AI, optional**
-6. **Visual thoughts** → gate: a month of keeping things, with Tend still feeling light
+6. **Visual thoughts** → gate: a month of the gallery filling up, with Tend still feeling light
 
 **Phase 1: The core loop** (detailed brief: `04-phase-1-brief.md`)
 
@@ -240,12 +239,12 @@ Each phase ends with a gate: you live with it before the next one starts.
 **Phase 6: Visual thoughts** (detailed brief: `05-phase-6-brief.md`)
 
 - [ ] Photos and links in a thought: share to Tend, and Add photo in the capture sheet
-- [ ] Keep in Sennight, and "Keep for next week" renamed "Next week"
+- [ ] Every thought in the gallery as soon as it's saved; "Keep for next week" renamed "Next week"
 - [ ] Thoughts under Projects, the Thoughts grid with search by words and colour, and a thought opened
-- [ ] Kept thoughts on their project, and one thing coming back in Sennight now and then
+- [ ] Sorted thoughts stay in the gallery, tagged to their project, and one thing coming back in Sennight now and then
 - [ ] Export as a zip with the photos; phone-to-phone transfer includes them
 
-*Done when:* keeping something takes one tap in Sennight, and Today and Week look exactly as they did.
+*Done when:* a thought shows in the gallery the moment it's saved, and Today still looks exactly as it did.
 
 ## Quality bar
 

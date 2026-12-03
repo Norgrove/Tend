@@ -5,5 +5,7 @@
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="tend.db" />
+        <!-- Phase 6: photos in thoughts move with the phone. Too big for the cloud backup's 25 MB. -->
+        <include domain="file" path="thoughts/" />
     </device-transfer>
 </data-extraction-rules>

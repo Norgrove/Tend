@@ -76,9 +76,9 @@ class SettingsViewModel @Inject constructor(
 
     fun export(uri: Uri) = viewModelScope.launch {
         val ok = runCatching {
-            val text = backup.export()
+            val photos = java.io.File(context.filesDir, com.norgrove.tend.data.photos.ThoughtPhotos.DIR)
             withContext(Dispatchers.IO) {
-                context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+                context.contentResolver.openOutputStream(uri, "wt")!!.use { backup.exportZip(it, photos) }
             }
         }.isSuccess
         _message.value = if (ok) "Saved. Everything's in that one file." else "That didn't save. Try another place?"
@@ -86,10 +86,11 @@ class SettingsViewModel @Inject constructor(
 
     fun import(uri: Uri) = viewModelScope.launch {
         val ok = runCatching {
-            val text = withContext(Dispatchers.IO) {
-                context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+            val bytes = withContext(Dispatchers.IO) {
+                context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
             }
-            backup.import(text)
+            val photos = java.io.File(context.filesDir, com.norgrove.tend.data.photos.ThoughtPhotos.DIR)
+            withContext(Dispatchers.IO) { backup.importAny(bytes, photos) }
             nudges.reschedule()
         }.isSuccess
         _message.value = if (ok) "All back in place." else "That file isn't one Tend can read."

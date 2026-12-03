@@ -206,7 +206,52 @@ class TendRepository @Inject constructor(
 
     suspend fun waitingThoughtsNow() = dao.waitingThoughtsNow()
 
+    /**
+     * Saves a capture that may hold a photo or a link as well as words. It needs at least one of
+     * the three; otherwise nothing is saved and it returns false.
+     */
+    suspend fun saveThought(text: String, imagePath: String?, url: String?, linkTitle: String?, colour: Int?): Boolean {
+        val t = text.trim()
+        if (t.isEmpty() && imagePath == null && url == null) return false
+        dao.insertThought(
+            Thought(text = t, created = now(), imagePath = imagePath, url = url, linkTitle = linkTitle?.trim()?.ifEmpty { null }, colour = colour),
+        )
+        return true
+    }
+
+    // Kept thoughts (phase 6)
+
+    fun keptThoughts(): Flow<List<Thought>> = dao.keptThoughts()
+
+    fun keptThoughtsFor(projectId: Long): Flow<List<Thought>> = dao.keptThoughtsFor(projectId)
+
+    fun thought(id: Long): Flow<Thought?> = dao.thought(id)
+
+    /** Sennight keeps a thought: it leaves the inbox and goes to Thoughts, under Projects. */
+    suspend fun keepThought(thought: Thought, projectId: Long? = null) = dao.keepThought(thought.id, today(), projectId)
+
+    suspend fun setThoughtProject(id: Long, projectId: Long?) = dao.setThoughtProject(id, projectId)
+
+    /** Lets a kept thought go. Like Clear, it's a state, so Undo can bring it back. */
+    suspend fun letThoughtGo(id: Long) = dao.setThoughtTurnedInto(id, THOUGHT_CLEARED)
+
+    suspend fun restoreKeptThought(id: Long) = dao.setThoughtTurnedInto(id, THOUGHT_KEPT)
+
+    /** The kept thought Sennight may bring back this week, or null. */
+    suspend fun thoughtComingBack(): Thought? {
+        val kept = dao.keptThoughtsNow()
+        val id = com.norgrove.tend.rules.Thoughts.comesBack(
+            kept.mapNotNull { t -> t.keptOn?.let { com.norgrove.tend.rules.KeptThought(t.id, it, t.cameBackOn) } },
+            today(),
+        ) ?: return null
+        return kept.firstOrNull { it.id == id }
+    }
+
+    /** Records that a kept thought came back, whatever Jake chose, so it rests for a while. */
+    suspend fun thoughtCameBack(id: Long) = dao.thoughtCameBack(id, today())
+
     companion object {
+        const val THOUGHT_KEPT = "kept"
         const val THOUGHT_CLEARED = "cleared"
         const val THOUGHT_UPKEEP = "upkeep"
         fun thoughtGivenDay(date: LocalDate) = "day:$date"

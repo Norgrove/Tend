@@ -90,6 +90,31 @@ interface TendDao {
     @Query("SELECT * FROM Thought WHERE turnedInto IS NULL ORDER BY created, id")
     suspend fun waitingThoughtsNow(): List<Thought>
 
+    /** Kept thoughts, newest kept first. */
+    @Query("SELECT * FROM Thought WHERE turnedInto = 'kept' ORDER BY keptOn DESC, id DESC")
+    fun keptThoughts(): Flow<List<Thought>>
+
+    @Query("SELECT * FROM Thought WHERE turnedInto = 'kept' ORDER BY keptOn DESC, id DESC")
+    suspend fun keptThoughtsNow(): List<Thought>
+
+    @Query("SELECT * FROM Thought WHERE turnedInto = 'kept' AND projectId = :projectId ORDER BY keptOn DESC, id DESC")
+    fun keptThoughtsFor(projectId: Long): Flow<List<Thought>>
+
+    @Query("SELECT * FROM Thought WHERE id = :id")
+    fun thought(id: Long): Flow<Thought?>
+
+    @Query("SELECT * FROM Thought WHERE id = :id")
+    suspend fun thoughtNow(id: Long): Thought?
+
+    @Query("UPDATE Thought SET turnedInto = 'kept', keptOn = :on, projectId = :projectId WHERE id = :id")
+    suspend fun keepThought(id: Long, on: LocalDate, projectId: Long?)
+
+    @Query("UPDATE Thought SET projectId = :projectId WHERE id = :id")
+    suspend fun setThoughtProject(id: Long, projectId: Long?)
+
+    @Query("UPDATE Thought SET cameBackOn = :on WHERE id = :id")
+    suspend fun thoughtCameBack(id: Long, on: LocalDate)
+
     // Upkeep, loose ends, Sennight
 
     @Query("SELECT * FROM UpkeepItem WHERE retiredOn IS NULL ORDER BY sortOrder, id")

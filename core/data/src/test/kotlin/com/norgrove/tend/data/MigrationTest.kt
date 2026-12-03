@@ -162,4 +162,34 @@ class MigrationTest {
         }
         db.close()
     }
+
+    @Test fun sixToSevenKeepsThoughtsAndLetsThemBeKept() {
+        helper.createDatabase(name, 6).use { db ->
+            db.execSQL("INSERT INTO Thought (id, text, created, turnedInto) VALUES (1, 'Check when touch rugby restarts', 1764763200000, NULL)")
+        }
+        helper.runMigrationsAndValidate(name, 7, true, TendDatabase.MIGRATION_6_7).close()
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), TendDatabase::class.java, name)
+            .addMigrations(*TendDatabase.MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        runBlocking {
+            val dao = db.dao()
+            val thought = dao.waitingThoughtsNow().single()
+            assertEquals(null, thought.imagePath)
+            val repo = TendRepository(dao, java.time.Clock.systemUTC())
+            repo.keepThought(thought)
+            assertEquals(0, dao.waitingThoughtCount())
+            assertEquals(listOf("Check when touch rugby restarts"), dao.keptThoughtsNow().map { it.text })
+            repo.letThoughtGo(thought.id)
+            assertEquals(0, dao.keptThoughtsNow().size)
+            repo.restoreKeptThought(thought.id)
+            assertEquals(1, dao.keptThoughtsNow().size)
+            // A photo or a link is enough on its own; nothing at all saves nothing.
+            assertTrue(repo.saveThought("", imagePath = "a.jpg", url = null, linkTitle = null, colour = null))
+            assertTrue(repo.saveThought("", imagePath = null, url = "https://example.com", linkTitle = "  ", colour = null))
+            assertEquals(false, repo.saveThought(" ", imagePath = null, url = null, linkTitle = null, colour = null))
+            assertEquals(null, dao.waitingThoughtsNow().last().linkTitle)
+        }
+        db.close()
+    }
 }

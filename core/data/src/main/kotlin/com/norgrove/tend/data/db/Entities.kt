@@ -96,8 +96,22 @@ data class Thought(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val text: String,
     @Serializable(InstantSerializer::class) val created: Instant,
-    /** What Sennight turned it into ("upkeep", "step", "season", "cleared"). Null while it waits. */
+    /** What Sennight turned it into ("upkeep", "step", "season", "kept", "cleared"). Null while it waits. */
     val turnedInto: String? = null,
+    /** A photo, copied into Tend's own storage: a file name under filesDir/thoughts. Phase 6. */
+    val imagePath: String? = null,
+    /** A shared link, never fetched. */
+    val url: String? = null,
+    /** The link's title, as the sharing app handed it over. */
+    val linkTitle: String? = null,
+    /** The photo's main colour (ARGB), worked out on the phone when it's saved, for search by colour. */
+    val colour: Int? = null,
+    /** The project it belongs to, if any. */
+    val projectId: Long? = null,
+    /** When Sennight kept it. */
+    @Serializable(LocalDateSerializer::class) val keptOn: LocalDate? = null,
+    /** When it last came back in Sennight. */
+    @Serializable(LocalDateSerializer::class) val cameBackOn: LocalDate? = null,
 )
 
 /** Upkeep: one action on a schedule. "Haircut, every 6 weeks." Never deleted: ticks live in the log. */

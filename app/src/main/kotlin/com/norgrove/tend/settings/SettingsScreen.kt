@@ -71,7 +71,7 @@ fun SettingsScreen(
     val notifyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         notificationsAllowed = Notifications.canPost(context)
     }
-    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let(vm::export)
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -97,7 +97,7 @@ fun SettingsScreen(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
             )
         },
-        onExport = { exporter.launch("tend-${LocalDate.now()}.json") },
+        onExport = { exporter.launch("tend-${LocalDate.now()}.zip") },
         onImport = { confirmImport = true },
         claudeLine = claudeLine,
         onClaude = onClaude,
@@ -109,7 +109,7 @@ fun SettingsScreen(
             title = { Text("Import from a file?") },
             text = { Text("It replaces what's here with what's in the file.") },
             confirmButton = {
-                TextButton(onClick = { confirmImport = false; importer.launch(arrayOf("application/json")) }) { Text("Choose file") }
+                TextButton(onClick = { confirmImport = false; importer.launch(arrayOf("application/zip", "application/json")) }) { Text("Choose file") }
             },
             dismissButton = { TextButton(onClick = { confirmImport = false }) { Text("Cancel") } },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

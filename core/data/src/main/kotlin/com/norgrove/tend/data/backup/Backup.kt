@@ -45,7 +45,8 @@ data class TendExport(
 ) {
     companion object {
         const val FORMAT = "tend"
-        const val VERSION = 5
+        /** Version 6: thoughts can carry a photo, a link and when they were kept. */
+        const val VERSION = 6
     }
 }
 
@@ -57,6 +58,9 @@ class Backup @Inject constructor(private val dao: TendDao) {
             ignoreUnknownKeys = true
             encodeDefaults = true
         }
+
+        const val ZIP_JSON = "tend.json"
+        const val ZIP_PHOTOS = "photos/"
 
         fun encode(export: TendExport): String = json.encodeToString(TendExport.serializer(), export)
 
@@ -86,6 +90,54 @@ class Backup @Inject constructor(private val dao: TendDao) {
             notes = dao.notesNow(),
         ),
     )
+
+    /**
+     * Phase 6: one zip with the JSON as `tend.json` and each thought's photo under `photos/`.
+     * Photos that no thought points to stay out.
+     */
+    suspend fun exportZip(out: java.io.OutputStream, photos: java.io.File) {
+        val text = export()
+        val names = dao.allThoughts().mapNotNull { it.imagePath }.toSet()
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            zip.putNextEntry(java.util.zip.ZipEntry(ZIP_JSON))
+            zip.write(text.toByteArray())
+            zip.closeEntry()
+            for (name in names) {
+                val f = java.io.File(photos, name)
+                if (!f.isFile) continue
+                zip.putNextEntry(java.util.zip.ZipEntry("$ZIP_PHOTOS$name"))
+                f.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    /**
+     * Imports either a zip from [exportZip] or an older single JSON file. Photos are restored
+     * first, so the thoughts that point to them find them.
+     */
+    suspend fun importAny(bytes: ByteArray, photos: java.io.File) {
+        val isZip = bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+        if (!isZip) return import(bytes.decodeToString())
+        var text: String? = null
+        photos.mkdirs()
+        java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
+            while (true) {
+                val e = zip.nextEntry ?: break
+                when {
+                    e.name == ZIP_JSON -> text = zip.readBytes().decodeToString()
+                    e.name.startsWith(ZIP_PHOTOS) && !e.isDirectory -> {
+                        // Only a plain file name, so nothing can be written outside Tend's photo folder.
+                        val name = e.name.removePrefix(ZIP_PHOTOS)
+                        if (name.isNotEmpty() && !name.contains('/') && !name.contains('\\') && name != "." && name != "..") {
+                            java.io.File(photos, name).outputStream().use { zip.copyTo(it) }
+                        }
+                    }
+                }
+            }
+        }
+        import(requireNotNull(text) { "Not a Tend file" })
+    }
 
     /** Replaces everything with the file's contents, all at once. */
     suspend fun import(text: String) {

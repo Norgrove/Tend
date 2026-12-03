@@ -64,4 +64,7 @@ object TendIcons {
     val More = icon("more", 2.4f, circle(12f, 5f, 0.6f), circle(12f, 12f, 0.6f), circle(12f, 19f, 0.6f))
     val Share = icon("share", 1.8f, "M12 3v12", "M7 8l5-5 5 5", "M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5")
     val Undo = icon("undo", 1.8f, "M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
+    val Photo = icon("photo", 1.8f, "M6.5 4.5h11a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z", circle(9f, 10f, 1.6f), "M4 17l5-4.5 4 3.5 3-2.5 4 3.5")
+    val Link = icon("link", 1.8f, "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1", "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1")
+    val Search = icon("search", 1.8f, circle(11f, 11f, 6.5f), "M20 20l-4.2-4.2")
 }

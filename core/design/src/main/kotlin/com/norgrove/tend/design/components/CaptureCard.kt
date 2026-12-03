@@ -52,6 +52,10 @@ fun CaptureCard(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(topStart = TendRadius.cornerExtraLarge, topEnd = TendRadius.cornerExtraLarge),
     containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     sheet: Boolean = true,
+    /** A photo or link shown above the words (phase 6). */
+    attachment: (@Composable () -> Unit)? = null,
+    /** Save is offered once there's something to save: words, or an attachment. */
+    canSave: Boolean = draft.text.isNotBlank(),
 ) {
     val colors = MaterialTheme.colorScheme
     val focus = remember { FocusRequester() }
@@ -73,7 +77,8 @@ fun CaptureCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(top = 8.dp, start = 4.dp, end = 4.dp)) {
+        attachment?.invoke()
+        Box(Modifier.fillMaxWidth().heightIn(min = if (attachment != null) 48.dp else 96.dp).padding(top = 8.dp, start = 4.dp, end = 4.dp)) {
             if (draft.text.isEmpty()) {
                 Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
             }
@@ -81,7 +86,7 @@ fun CaptureCard(
                 state = draft,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
                 cursorBrush = SolidColor(colors.primary),
-                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 8),
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = if (attachment != null) 1 else 3, maxHeightInLines = 8),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -93,7 +98,7 @@ fun CaptureCard(
             footer()
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TendButton(saveLabel, onSave, enabled = draft.text.isNotBlank())
+                TendButton(saveLabel, onSave, enabled = canSave)
             }
         }
     }

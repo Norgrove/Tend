@@ -95,4 +95,26 @@ class BackupTest {
         val wakes = repo.wakeTimes(db.dao().allActivities())
         assertEquals("07:10", wakes.getValue(today).toString())
     }
+
+    @Test fun zipCarriesThePhotosAndJsonStillImports() = runTest {
+        val repo = TendRepository(db.dao(), clock)
+        val tmp = kotlin.io.path.createTempDirectory("tend").toFile()
+        val photos = java.io.File(tmp, "thoughts").apply { mkdirs() }
+        java.io.File(photos, "a.jpg").writeBytes(byteArrayOf(1, 2, 3))
+        java.io.File(photos, "unused.jpg").writeBytes(byteArrayOf(9))
+        repo.saveThought("", imagePath = "a.jpg", url = null, linkTitle = null, colour = 0xFF9FB59A.toInt())
+        val backup = Backup(db.dao())
+        val bytes = java.io.ByteArrayOutputStream().also { backup.exportZip(it, photos) }.toByteArray()
+
+        val restored = java.io.File(tmp, "restored")
+        db.dao().clearThoughts()
+        backup.importAny(bytes, restored)
+        assertEquals("a.jpg", db.dao().allThoughts().single().imagePath)
+        assertEquals(listOf(1, 2, 3), java.io.File(restored, "a.jpg").readBytes().map { it.toInt() })
+        assertEquals(false, java.io.File(restored, "unused.jpg").exists())
+
+        // An older single JSON file still imports.
+        backup.importAny(backup.export().toByteArray(), restored)
+        assertEquals(1, db.dao().allThoughts().size)
+    }
 }

@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [DayPattern::class, WakeRamp::class, Anchor::class, Activity::class, Profile::class, Thought::class,
         UpkeepItem::class, LooseEndItem::class, CheckIn::class, AnchorWeek::class,
         Project::class, Step::class, Season::class, NoteAboutMe::class, AiUsage::class],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -113,6 +113,15 @@ abstract class TendDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        /** Phase 6: thoughts can hold a photo or a link, be kept, belong to a project, and come back. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (col in listOf("`imagePath` TEXT", "`url` TEXT", "`linkTitle` TEXT", "`colour` INTEGER", "`projectId` INTEGER", "`keptOn` TEXT", "`cameBackOn` TEXT")) {
+                    db.execSQL("ALTER TABLE `Thought` ADD COLUMN $col")
+                }
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
     }
 }

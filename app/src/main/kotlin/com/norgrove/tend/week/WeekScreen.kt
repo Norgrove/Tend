@@ -91,7 +91,16 @@ import java.time.LocalDateTime
 import javax.inject.Inject
 
 @Immutable
-data class ThoughtUi(val id: Long, val text: String, val saved: String)
+data class ThoughtUi(
+    val id: Long,
+    val text: String,
+    val saved: String,
+    /** The words alone, for editing. [text] falls back to the link's title or "Photo". */
+    val words: String = text,
+    val imagePath: String? = null,
+    val colour: Int? = null,
+    val isLink: Boolean = false,
+)
 
 /** A row in "Your routine": an anchor, the wake time, or an upkeep item. */
 @Immutable
@@ -117,6 +126,8 @@ data class WeekUi(
     val thoughts: List<ThoughtUi> = emptyList(),
     /** Steps and loose ends given a day this week, from today on. */
     val planned: List<Pair<String, String>> = emptyList(),
+    /** The newest few thoughts in the gallery, for the row when nothing's waiting. */
+    val gallery: List<Thought> = emptyList(),
 )
 
 object WeekBuilder {
@@ -151,7 +162,17 @@ object WeekBuilder {
                 add(RoutineUi("a${a.id}", a.name, Copy.backLine(a.pausedUntil!!), "Resting", RoutineUi.Kind.RESTING, RoutineTap.Anchor(a.id)))
             }
         }
-        val ui = thoughts.map { ThoughtUi(it.id, it.text, Copy.savedWhen(LocalDateTime.ofInstant(it.created, zone), now)) }
+        val ui = thoughts.map {
+            ThoughtUi(
+                id = it.id,
+                text = it.text.ifBlank { it.linkTitle ?: it.url?.let(com.norgrove.tend.rules.Thoughts::siteOf) ?: "Photo" },
+                saved = Copy.savedWhen(LocalDateTime.ofInstant(it.created, zone), now),
+                words = it.text,
+                imagePath = it.imagePath,
+                colour = it.colour,
+                isLink = it.url != null,
+            )
+        }
         val sunday = Sennight.dayOf(today)
         val planned = buildList {
             snap.steps.filter { it.doneOn == null && it.plannedOn != null && !it.plannedOn!!.isBefore(today) && !it.plannedOn!!.isAfter(sunday) }
@@ -173,7 +194,8 @@ class WeekViewModel @Inject constructor(repo: TendRepository, clock: Clock) : Vi
         repo.snapshot(),
         repo.waitingThoughts(),
         repo.checkIn(Sennight.weekStart(LocalDate.now(clock))),
-    ) { snap, thoughts, checkIn -> WeekBuilder.build(snap, thoughts, checkIn, LocalDateTime.now(clock), clock.zone) }
+        repo.galleryThoughts(),
+    ) { snap, thoughts, checkIn, gallery -> WeekBuilder.build(snap, thoughts, checkIn, LocalDateTime.now(clock), clock.zone).copy(gallery = gallery.take(3)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeekUi())
 }
 
@@ -184,6 +206,8 @@ data class WeekActions(
     val onStartSennight: () -> Unit = {},
     val onAdd: () -> Unit = {},
     val onRoutine: (RoutineTap) -> Unit = {},
+    /** Opens the Thoughts gallery, at one thought or at the grid (0). */
+    val onThoughts: (Long) -> Unit = {},
 )
 
 @Composable
@@ -221,7 +245,7 @@ fun WeekContent(ui: WeekUi, padding: PaddingValues, actions: WeekActions = WeekA
                 }
             }
             if (ui.routine.isNotEmpty()) {
-                SectionHeadingWithAction("Your routine", "Add", "Add to your routine", actions.onAdd)
+                SectionHeadingWithAction("Your routine", "Add", "Add to your routine", onAction = actions.onAdd)
                 GroupedList {
                     ui.routine.forEachIndexed { i, r ->
                         key(r.key) {
@@ -232,12 +256,15 @@ fun WeekContent(ui: WeekUi, padding: PaddingValues, actions: WeekActions = WeekA
                 }
             }
             if (ui.thoughts.isNotEmpty()) {
-                SectionHeading(Copy.WAITING_FOR_SENNIGHT, inset = true)
+                SectionHeadingWithAction(Copy.WAITING_FOR_SENNIGHT, "All thoughts", "Open all thoughts", icon = null) { actions.onThoughts(0L) }
                 GroupedList {
                     ui.thoughts.forEachIndexed { i, t ->
                         key(t.id) { ThoughtRow(t, divider = i > 0, onEdit = actions.onEdit, onClear = actions.onClear) }
                     }
                 }
+            } else if (ui.gallery.isNotEmpty()) {
+                SectionHeadingWithAction("Thoughts", "All", "Open all thoughts", icon = null) { actions.onThoughts(0L) }
+                com.norgrove.tend.thoughts.ThoughtsRow(ui.gallery, onOpen = actions.onThoughts)
             }
         }
     }
@@ -280,7 +307,7 @@ private fun SennightCard(card: SennightCardUi, onStart: () -> Unit) {
 }
 
 @Composable
-private fun SectionHeadingWithAction(text: String, action: String, actionLabel: String, onAction: () -> Unit) {
+private fun SectionHeadingWithAction(text: String, action: String, actionLabel: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = TendIcons.Plus, onAction: () -> Unit) {
     Spacer(Modifier.height(TendSpacing.section))
     Row(
         Modifier.fillMaxWidth().padding(start = TendSpacing.inset).heightIn(min = 20.dp),
@@ -293,8 +320,10 @@ private fun SectionHeadingWithAction(text: String, action: String, actionLabel: 
             modifier = Modifier.offset(x = 12.dp).height(20.dp).wrapContentHeight(unbounded = true).semantics { contentDescription = actionLabel },
             contentPadding = PaddingValues(horizontal = 12.dp),
         ) {
-            Icon(TendIcons.Plus, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            icon?.let {
+                Icon(it, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
             Text(action, style = MaterialTheme.typography.labelLarge)
         }
     }
@@ -376,7 +405,11 @@ private fun ThoughtRow(t: ThoughtUi, divider: Boolean, onEdit: (ThoughtUi) -> Un
             ) {
                 // The row keeps its own surface, so it slides over the "Clear" behind it.
                 Box(Modifier.background(Tend.surfaces.rowToDo).grain()) {
-                    GroupedRow(t.text, detail = t.saved, onClick = { onEdit(t) }, trailing = null)
+                    GroupedRow(t.text, detail = t.saved, onClick = { onEdit(t) }, trailing = when {
+                        t.imagePath != null -> { { Thumb(t.imagePath, t.colour) } }
+                        t.isLink -> { { androidx.compose.material3.Icon(com.norgrove.tend.design.TendIcons.Link, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) } }
+                        else -> null
+                    })
                 }
             }
         }
@@ -406,5 +439,19 @@ private fun ClearBehind(progress: Float, active: Boolean) {
                 scaleY = s
             },
         )
+    }
+}
+
+/** A small square of a waiting thought's photo. */
+@Composable
+private fun Thumb(name: String, colour: Int?) {
+    val photo = com.norgrove.tend.thoughts.rememberThoughtPhoto(name, maxPx = 160)
+    Box(
+        Modifier
+            .size(40.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(com.norgrove.tend.design.tokens.TendRadius.cornerSmall))
+            .background(colour?.let { androidx.compose.ui.graphics.Color(it) } ?: MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        photo?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
     }
 }

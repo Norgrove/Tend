@@ -18,8 +18,81 @@ import javax.inject.Inject
  * saving. Saving makes a thought; Sennight is the only place thoughts are sorted.
  */
 @HiltViewModel
-class CaptureViewModel @Inject constructor(private val repo: TendRepository) : ViewModel() {
+class CaptureViewModel @Inject constructor(
+    private val repo: TendRepository,
+    private val photos: com.norgrove.tend.data.photos.ThoughtPhotos,
+    private val shares: ShareInbox,
+) : ViewModel() {
     val draft = TextFieldState()
+
+    /** A photo in the draft, already copied into Tend (phase 6). */
+    var photo: com.norgrove.tend.data.photos.SavedPhoto? by mutableStateOf(null)
+        private set
+
+    /** A shared link in the draft, with its title. Never fetched. */
+    var link: com.norgrove.tend.rules.Shared? by mutableStateOf(null)
+        private set
+
+    /** Set when a share opens the sheet, so the main screen can bring Week forward. */
+    var fromShare by mutableStateOf(false)
+        private set
+
+    val canSave: Boolean get() = draft.text.isNotBlank() || photo != null || link?.url != null
+
+    private fun listenForShares() {
+        viewModelScope.launch {
+            shares.pending.collect { share ->
+                if (share != null) {
+                    shares.pending.value = null
+                    receive(share)
+                }
+            }
+        }
+    }
+
+    private suspend fun receive(share: IncomingShare) {
+        when (share) {
+            is IncomingShare.Words -> {
+                val s = com.norgrove.tend.rules.Thoughts.parseShare(share.text, share.subject)
+                if (s.url != null) attachLink(s)
+                if (s.note.isNotEmpty()) draft.setTextAndPlaceCursorAtEnd(s.note)
+            }
+            is IncomingShare.Photo -> {
+                photos.save(share.uri)?.let { attachPhoto(it) }
+                share.text?.trim()?.takeIf { it.isNotEmpty() }?.let { draft.setTextAndPlaceCursorAtEnd(it) }
+            }
+        }
+        fromShare = true
+        open = true
+    }
+
+    fun shareShown() {
+        fromShare = false
+    }
+
+    /** A photo from the picker. One per thought: a new one takes the place of the old. */
+    fun addPhoto(uri: android.net.Uri) = viewModelScope.launch {
+        photos.save(uri)?.let { attachPhoto(it) }
+    }
+
+    private fun attachPhoto(p: com.norgrove.tend.data.photos.SavedPhoto) {
+        photo?.let { photos.discard(it.name) }
+        photo = p
+        link = null
+    }
+
+    private fun attachLink(s: com.norgrove.tend.rules.Shared) {
+        photo?.let { photos.discard(it.name) }
+        photo = null
+        link = s
+    }
+
+    /** Takes the photo or link out of the draft. */
+    fun removeAttachment() {
+        photo?.let { photos.discard(it.name) }
+        photo = null
+        link = null
+    }
 
     var open by mutableStateOf(false)
         private set
@@ -48,9 +121,13 @@ class CaptureViewModel @Inject constructor(private val repo: TendRepository) : V
 
     /** Returns false for an empty thought, which saves nothing and keeps the sheet open. */
     fun save(): Boolean {
+        if (!canSave) return false
         val text = draft.text.toString()
-        if (text.isBlank()) return false
-        viewModelScope.launch { repo.saveThought(text) }
+        val p = photo
+        val l = link
+        viewModelScope.launch { repo.saveThought(text, p?.name, l?.url, l?.title, p?.colour) }
+        photo = null
+        link = null
         draft.clearText()
         open = false
         weekDot = true
@@ -102,5 +179,10 @@ class CaptureViewModel @Inject constructor(private val repo: TendRepository) : V
 
     fun clearShown() {
         cleared = null
+    }
+
+    // Last, so every property above is ready before a waiting share arrives.
+    init {
+        listenForShares()
     }
 }

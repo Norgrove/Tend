@@ -90,6 +90,37 @@ interface TendDao {
     @Query("SELECT * FROM Thought WHERE turnedInto IS NULL ORDER BY created, id")
     suspend fun waitingThoughtsNow(): List<Thought>
 
+    /** The gallery: every thought that hasn't been cleared, newest first, sorted or not. */
+    @Query("SELECT * FROM Thought WHERE turnedInto IS NULL OR turnedInto != 'cleared' ORDER BY created DESC, id DESC")
+    fun galleryThoughts(): Flow<List<Thought>>
+
+    /** Thoughts left in the gallery without being sorted. Only these can come back in Sennight. */
+
+    @Query("SELECT * FROM Thought WHERE turnedInto = 'kept' ORDER BY keptOn DESC, id DESC")
+    suspend fun keptThoughtsNow(): List<Thought>
+
+    @Query("SELECT * FROM Thought WHERE (turnedInto IS NULL OR turnedInto != 'cleared') AND projectId = :projectId ORDER BY created DESC, id DESC")
+    fun galleryThoughtsFor(projectId: Long): Flow<List<Thought>>
+
+    @Query("SELECT * FROM Thought WHERE id = :id")
+    fun thought(id: Long): Flow<Thought?>
+
+    @Query("SELECT * FROM Thought WHERE id = :id")
+    suspend fun thoughtNow(id: Long): Thought?
+
+    @Query("UPDATE Thought SET turnedInto = 'kept', keptOn = :on, projectId = :projectId WHERE id = :id")
+    suspend fun keepThought(id: Long, on: LocalDate, projectId: Long?)
+
+    /** Thoughts still waiting at the end of Sennight stay in the gallery, unsorted. */
+    @Query("UPDATE Thought SET turnedInto = 'kept', keptOn = :on WHERE turnedInto IS NULL AND id IN (:ids)")
+    suspend fun leaveInGallery(ids: List<Long>, on: LocalDate)
+
+    @Query("UPDATE Thought SET projectId = :projectId WHERE id = :id")
+    suspend fun setThoughtProject(id: Long, projectId: Long?)
+
+    @Query("UPDATE Thought SET cameBackOn = :on WHERE id = :id")
+    suspend fun thoughtCameBack(id: Long, on: LocalDate)
+
     // Upkeep, loose ends, Sennight
 
     @Query("SELECT * FROM UpkeepItem WHERE retiredOn IS NULL ORDER BY sortOrder, id")

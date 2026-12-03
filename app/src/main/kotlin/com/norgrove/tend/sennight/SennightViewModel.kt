@@ -53,6 +53,8 @@ data class SennightState(
     val aiLine: String? = null,
     val reflection: com.norgrove.tend.ai.Reflection? = null,
     val reflectionKept: Boolean = false,
+    /** What happened to the thought that came back: "Kept" or "Let go", or null. */
+    val cameBack: String? = null,
 )
 
 @HiltViewModel
@@ -71,7 +73,7 @@ class SennightViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val p = SennightPlan.build(repo.snapshotNow(), repo.waitingThoughtsNow(), LocalDateTime.now(clock), clock.zone)
+            val p = SennightPlan.build(repo.snapshotNow(), repo.waitingThoughtsNow(), LocalDateTime.now(clock), clock.zone, repo.thoughtComingBack())
             plan = p
             state = state.copy(days = p.planned.associate { it.anchorId to it.days }, wake = p.wake.proposed)
         }
@@ -180,7 +182,21 @@ class SennightViewModel @Inject constructor(
         viewModelScope.launch { repo.thoughtToUpkeep(t, everyDays) }
     }
 
-    fun keep(t: Thought) = sorted(t, "Kept for next week")
+    /** Waits for next week's Sennight. */
+    fun keep(t: Thought) = sorted(t, "Next week")
+
+    /** The thought that came back: kept for a while longer. It rests before it can come back again. */
+    fun keepComingBack() {
+        val t = plan?.comingBack ?: return
+        update { copy(cameBack = "Kept") }
+        viewModelScope.launch { repo.thoughtCameBack(t.id) }
+    }
+
+    fun letComingBackGo() {
+        val t = plan?.comingBack ?: return
+        update { copy(cameBack = "Let go") }
+        viewModelScope.launch { repo.thoughtCameBack(t.id); repo.letThoughtGo(t.id) }
+    }
 
     fun makeProject(t: Thought) {
         sorted(t, "Up next")
@@ -253,6 +269,7 @@ class SennightViewModel @Inject constructor(
                 val name = p.upkeep.first { it.id == id }.name
                 repo.addLooseEnd(name, date, upkeepId = id)
             }
+            repo.leaveInGallery(p.thoughts.map { it.id }.filter { it !in state.sorted })
             repo.finishSennight(p.weekStart, state.feel, note.text.toString(), sortedLine, state.days, state.wake)
             then()
         }

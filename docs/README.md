@@ -6,6 +6,7 @@
 | `02-architecture.md` | Data model, rules engine, seasons, where things live, AI, cost | https://claude.ai/artifact/XiY67JXNsTXHMC19JetJV7 |
 | `03-build-plan.md` | Stack, styling, motion, micro-interactions, haptics, phases, quality bar | https://claude.ai/artifact/9Aw3a6DBQHdcfARtgPdA5b |
 | `04-phase-1-brief.md` | Exactly what to build first | (this pack only) |
+| `05-phase-6-brief.md` | Visual thoughts: photos, links, Keep and the Thoughts grid | (this repo only) |
 | `build-notes.md` | What phase 1 built, decisions to review, what still needs the Pixel | (this repo only) |
 
 All four are in this folder, exported on 29 November 2026.

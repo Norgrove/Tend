@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -79,8 +80,18 @@ fun CaptureLayer(
     onEditSave: () -> Boolean = { false },
     onEditClear: () -> Unit = {},
     onEditClose: () -> Unit = {},
+    photoName: String? = null,
+    photoColour: Int? = null,
+    link: com.norgrove.tend.rules.Shared? = null,
+    canSave: Boolean = draft.text.isNotBlank(),
+    onAddPhoto: (android.net.Uri) -> Unit = {},
+    onRemoveAttachment: () -> Unit = {},
 ) {
     val haptics = rememberTendHaptics()
+    // Android's photo picker: no storage permission, and Tend only sees the one photo picked.
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> uri?.let(onAddPhoto) }
     BackHandler(enabled = open, onBack = onClose)
     BackHandler(enabled = editing, onBack = onEditClose)
     Box(modifier.fillMaxSize()) {
@@ -146,6 +157,34 @@ fun CaptureLayer(
                         saveLabel = Copy.SAVE_THOUGHT,
                         onSave = { if (onSave()) haptics.confirm() },
                         modifier = Modifier.imePadding().then(shared),
+                        canSave = canSave,
+                        attachment = when {
+                            photoName != null -> { { PhotoAttachment(photoName, photoColour, onRemoveAttachment) } }
+                            link?.url != null -> { { LinkAttachment(link, onRemoveAttachment) } }
+                            else -> null
+                        },
+                        footer = {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                if (photoName == null && link?.url == null) {
+                                    TextButton(
+                                        onClick = {
+                                            picker.launch(
+                                                androidx.activity.result.PickVisualMediaRequest(
+                                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                                                ),
+                                            )
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                    ) {
+                                        androidx.compose.material3.Icon(com.norgrove.tend.design.TendIcons.Photo, null, Modifier.padding(end = 8.dp))
+                                        Text("Add photo", style = MaterialTheme.typography.labelLarge)
+                                    }
+                                } else {
+                                    androidx.compose.foundation.layout.Spacer(Modifier)
+                                }
+                                TendButton(Copy.SAVE_THOUGHT, { if (onSave()) haptics.confirm() }, enabled = canSave)
+                            }
+                        },
                     )
                 } else {
                     Box(Modifier.fillMaxWidth().padding(end = 16.dp, bottom = buttonBottom), contentAlignment = Alignment.BottomEnd) {
@@ -155,4 +194,50 @@ fun CaptureLayer(
             }
         }
     }
+}
+
+/** A photo in the draft, with a way to take it out again. */
+@Composable
+private fun PhotoAttachment(name: String, colour: Int?, onRemove: () -> Unit) {
+    val photo = com.norgrove.tend.thoughts.rememberThoughtPhoto(name, maxPx = 800)
+    val shape = RoundedCornerShape(TendRadius.cornerLargeIncreased)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(176.dp)
+            .clip(shape)
+            .background(colour?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        photo?.let {
+            androidx.compose.foundation.Image(it, "Photo", Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        }
+        RemoveButton("Remove photo", onRemove, Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** A shared link in the draft: its title and site, as the sharing app gave them. */
+@Composable
+private fun LinkAttachment(link: com.norgrove.tend.rules.Shared, onRemove: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(TendRadius.cornerLargeIncreased)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surfaceContainerLowest)
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Icon(com.norgrove.tend.design.TendIcons.Link, null, tint = colors.onSurfaceVariant)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(link.title ?: link.url.orEmpty(), style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            link.url?.let { com.norgrove.tend.rules.Thoughts.siteOf(it) }?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant) }
+        }
+        RemoveButton("Remove link", onRemove)
+    }
+}
+
+@Composable
+private fun RemoveButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    com.norgrove.tend.design.components.TendIconButton(com.norgrove.tend.design.TendIcons.Close, label, onClick, modifier)
 }

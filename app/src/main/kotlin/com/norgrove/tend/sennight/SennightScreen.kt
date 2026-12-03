@@ -101,6 +101,8 @@ fun SennightRoute(onClose: () -> Unit, onSeason: (Long, String?) -> Unit = { _, 
             onDay = { t, d -> haptics.toggleOn(); vm.giveADay(t, d) },
             onUpkeep = { t, days -> haptics.toggleOn(); vm.makeUpkeep(t, days) },
             onKeep = { haptics.lightTick(); vm.keep(it) },
+            onKeepAgain = { haptics.toggleOn(); vm.keepComingBack() },
+            onLetGoAgain = { haptics.lightTick(); vm.letComingBackGo() },
             onClear = { haptics.lightTick(); vm.clear(it) },
             onToggleDay = { id, d -> if (d in vm.state.days[id].orEmpty()) haptics.toggleOff() else haptics.toggleOn(); vm.toggleDay(id, d) },
             onEarlier = { haptics.segmentTick(); vm.wakeEarlier() },
@@ -141,6 +143,8 @@ data class SennightActions(
     val onDay: (Thought, LocalDate) -> Unit = { _, _ -> },
     val onUpkeep: (Thought, Int) -> Unit = { _, _ -> },
     val onKeep: (Thought) -> Unit = {},
+    val onKeepAgain: () -> Unit = {},
+    val onLetGoAgain: () -> Unit = {},
     val onClear: (Thought) -> Unit = {},
     val onToggleDay: (Long, DayOfWeek) -> Unit = { _, _ -> },
     val onEarlier: () -> Unit = {},
@@ -202,6 +206,7 @@ fun SennightContent(plan: SennightPlan, state: SennightState, note: TextFieldSta
                     Step.PACK.name -> Pack(plan.packing!!, state.packed, actions.onPacked)
                     Step.UPKEEP.name -> UpkeepStep(plan, state, actions)
                     Step.PROJECTS.name -> ProjectsStep(plan, state, actions)
+                    Step.COMES_BACK.name -> ComesBack(plan.comingBack!!, state.cameBack, actions)
                     Step.AHEAD.name -> AheadStep(plan, state, actions)
                     Step.NEXT_WEEK.name -> NextWeek(plan, state, actions)
                     Step.SORTED.name -> {
@@ -417,7 +422,10 @@ private fun Sorting(plan: SennightPlan, state: SennightState, actions: SennightA
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(TendSpacing.card),
         ) {
-            Text(t.text, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
+            if (t.imagePath != null || t.url != null) {
+                com.norgrove.tend.thoughts.ThoughtCard(t.copy(text = ""), onClick = null)
+            }
+            if (t.text.isNotBlank()) Text(t.text, style = MaterialTheme.typography.headlineSmall, color = colors.onSurface)
             state.suggestions[t.id]?.let { sug -> Suggestion(sug) { actions.onUseSuggestion(t, sug) } }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(TendSpacing.group), verticalArrangement = Arrangement.spacedBy(TendSpacing.group)) {
                 val open = state.choosingFor == t.id
@@ -425,7 +433,7 @@ private fun Sorting(plan: SennightPlan, state: SennightState, actions: SennightA
                 TendChip("Make it upkeep", selected = open && state.choosing == "upkeep", onClick = { actions.onChoose(t.id, "upkeep") })
                 TendChip("Make it a project", selected = false, onClick = { actions.onMakeProject(t) })
                 TendChip("It's a season", selected = false, onClick = { actions.onMakeSeason(t) })
-                TendChip("Keep for next week", selected = false, onClick = { actions.onKeep(t) })
+                TendChip("Next week", selected = false, onClick = { actions.onKeep(t) })
                 TendChip(Copy.CLEAR, selected = false, onClick = { actions.onClear(t) })
             }
             AnimatedVisibility(state.choosingFor == t.id && state.choosing != null, enter = expandVertically(TendMotion.spatial()) + fadeIn(TendMotion.effects()), exit = shrinkVertically(TendMotion.spatial()) + fadeOut(TendMotion.fastEffects())) {
@@ -546,7 +554,7 @@ private fun Suggestion(s: com.norgrove.tend.ai.SortSuggestion, onUse: () -> Unit
         "project" -> "A project"
         "season" -> "A season"
         "clear" -> Copy.CLEAR
-        else -> "Keep for next week"
+        else -> "Next week"
     }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(TendRadius.cornerLarge)).background(colors.secondaryContainer).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -624,5 +632,29 @@ private fun Sorted(line: String, onShare: () -> Unit) {
         Text(line, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
         Spacer(Modifier.height(TendSpacing.card))
         TendOutlinedButton("Talk it through with Claude", onShare, icon = TendIcons.Share, contentColor = colors.primary)
+    }
+}
+
+/** One kept thought from a while ago, at most once a month: keep it, or let it go. */
+@Composable
+private fun ComesBack(t: Thought, chosen: String?, actions: SennightActions) {
+    val colors = MaterialTheme.colorScheme
+    StepTitle("Still worth keeping?")
+    com.norgrove.tend.thoughts.ThoughtCard(t, onClick = null)
+    if (chosen != null) {
+        Text("$chosen.", style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(TendSpacing.group)) {
+            com.norgrove.tend.design.components.TendButton(
+                "Keep it",
+                actions.onKeepAgain,
+                modifier = Modifier.weight(1f),
+                containerColor = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+            )
+            androidx.compose.material3.TextButton(onClick = actions.onLetGoAgain, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                Text("Let it go", style = MaterialTheme.typography.labelLarge)
+            }
+        }
     }
 }

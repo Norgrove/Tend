@@ -32,7 +32,7 @@ Ten record types cover everything in the designs. All of them live on the phone,
 | Week pattern | The normal week, per weekday | Office or home, wake target, commute | Tue and Wed: office, cycle, 6:30 |
 | Anchor | A habit tied to a cue | Cue, action, smallest version, days, paused until | When I finish lunch, I'll go to the gym |
 | Upkeep | One action that repeats on a schedule | Every N days, last done, due window | Haircut every 6 weeks |
-| Thought | A one-off capture | Text, created, turned into | Check when touch rugby restarts |
+| Thought | A one-off capture, in words, a photo or a link | Text, created, turned into; from phase 6 a photo, a link, the project it's tagged to | Check when touch rugby restarts |
 | Project | A goal with an end | Why, target date, if-it-gets-hard plan, state | Learn to drive, by April |
 | Step | One action inside a project | Order, text, hint, state, waiting on, nudge date, source | Check you have a provisional licence |
 | Season | A stretch of life with dates | Name, start, end, kind, confirmed | Sabbatical, April 2027 |
@@ -50,12 +50,12 @@ Three tabs, ordered by time span: Today, Week, Projects. Each thing has one home
 | Tab | Job | Home of | Also shows |
 | --- | --- | --- | --- |
 | Today | Doing | Nothing | Today's anchors, a project step planned for today, upkeep due |
-| Week | Planning and reflecting | Sennight, the routine (anchors and upkeep), thoughts waiting to be sorted | Steps given a day this week |
-| Projects | Bigger goals | Active projects (one recommended, two allowed), Up next, finished, seasons | Nothing |
+| Week | Planning and reflecting | Sennight, the routine (anchors and upkeep), thoughts waiting to be sorted, a way into the Thoughts gallery (phase 6) | Steps given a day this week |
+| Projects | Bigger goals | Active projects (one recommended, two allowed), Up next, finished, seasons, the Thoughts gallery (phase 6) | Nothing |
 
 Settings, behind the gear on Today, holds what's set once: week pattern, sleep access, AI, notes about me, export.
 
-- **One way in, one place to sort.** The capture button (on Today and Week) and the widget only ever make a thought. Sennight is the only place thoughts are sorted: into a step, an upkeep item, a project, a season, or the bin. Before then, a thought can be edited or cleared from Week (cleared is a state, with Undo). Habits and projects can also be started from their own tab.
+- **One way in, one place to sort.** The capture button (on Today and Week), the widget and, from phase 6, sharing to Tend only ever make a thought. Sennight is the only place thoughts are sorted: into a step, an upkeep item, a project, a season, or the bin. From phase 6 every thought not cleared also lives in the Thoughts gallery, sorted or not. Before then, a thought can be edited or cleared from Week (cleared is a state, with Undo). Habits and projects can also be started from their own tab.
 - **How a step cascades:** a project's next step lives in Projects. Sennight gives it a day, so it shows in Week. On that day it appears on Today, and tapping it opens the project.
 
 ## Seasons: storing life context
@@ -98,7 +98,7 @@ Everything about timing and scheduling is plain code, no AI: predictable, free a
 | Upkeep | Due date = last done + interval. Shows up in the due window, never as overdue. |
 | Projects on Today | One next step per active project. Waiting and resting projects don't count as active. One active project is the default, two is fine, and starting a third shows a gentle nudge to rest one first. Waiting projects stay hidden until their nudge date. Resting ones only appear in Sennight, once a month. |
 | Comeback | After a few missed days, the next Done gets the comeback card, not a reset counter. |
-| Sennight agenda | A fixed order, and each part only shows if it has something in it: how the week felt, what helped, sorting thoughts, packing for office days, upkeep due, the project step or resting check-in, next week, anything coming up. |
+| Sennight agenda | A fixed order, and each part only shows if it has something in it: how the week felt, what helped, sorting thoughts, packing for office days, upkeep due, the project step or resting check-in, at most once a month one thought left unsorted in the gallery, to keep or let go (phase 6), next week, anything coming up. |
 
 ## Where AI helps, and where it doesn't
 
@@ -129,7 +129,8 @@ Native Android, everything on the phone. The database is the source of truth: sc
 - **AI calls:** straight from the phone to the Claude API, with the key in Android's encrypted storage and a monthly spend limit set in the Claude Console. (If the app were ever shared, the key would move to a tiny server.)
 - **What gets sent:** only the context pack and the item in hand, never the whole log.
 - **Sleep data:** read-sleep-only permission. Used to steer the wake ramp; never shown as scores, never judges a bad night.
-- **Backups:** Android's built-in backup plus a manual single-file export.
+- **Backups:** Android's built-in backup (the database only) plus a manual export. From phase 6 the export is one zip with the photos, and phone-to-phone transfer includes them.
+- **Links:** never fetched. A shared link keeps only the title and address the sharing app hands over.
 
 ## What the Claude API would cost
 

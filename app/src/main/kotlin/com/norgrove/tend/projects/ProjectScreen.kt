@@ -119,6 +119,10 @@ class ProjectViewModel @Inject constructor(
     private var id = 0L
     var ui: StateFlow<ProjectUi?> = kotlinx.coroutines.flow.MutableStateFlow(null)
         private set
+
+    /** Thoughts kept for this project: its moodboard. */
+    var thoughts: StateFlow<List<com.norgrove.tend.data.db.Thought>> = kotlinx.coroutines.flow.MutableStateFlow(emptyList())
+        private set
     val nextText = TextFieldState()
     val waitingText = TextFieldState()
 
@@ -127,6 +131,7 @@ class ProjectViewModel @Inject constructor(
         id = projectId
         ui = repo.snapshot().map { ProjectsBuilder.project(it, projectId, LocalDate.now(clock)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        thoughts = repo.galleryThoughtsFor(projectId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     }
 
     private suspend fun project() = repo.snapshot().first().projects.first { it.id == id }
@@ -166,9 +171,10 @@ class ProjectViewModel @Inject constructor(
 
 /** The project screen: target, name and why, then the one next step, the shape of it, and the plan for hard days. */
 @Composable
-fun ProjectRoute(projectId: Long, onBack: () -> Unit, vm: ProjectViewModel = hiltViewModel()) {
+fun ProjectRoute(projectId: Long, onBack: () -> Unit, onThought: (Long) -> Unit = {}, vm: ProjectViewModel = hiltViewModel()) {
     vm.load(projectId)
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val thoughts by vm.thoughts.collectAsStateWithLifecycle()
     val haptics = rememberTendHaptics()
     var limitFor by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -179,8 +185,10 @@ fun ProjectRoute(projectId: Long, onBack: () -> Unit, vm: ProjectViewModel = hil
         nextText = vm.nextText,
         waitingText = vm.waitingText,
         today = vm.today(),
+        thoughts = thoughts,
         actions = ProjectActions(
             onBack = onBack,
+            onThought = onThought,
             onDone = { haptics.confirm(); vm.done(it) },
             onAddNext = { haptics.toggleOn(); vm.addNext() },
             onWait = { haptics.toggleOn(); vm.wait(it) },
@@ -224,10 +232,20 @@ data class ProjectActions(
     val onArrived: () -> Unit = {},
     val onNudge: () -> Unit = {},
     val onState: (ProjectState) -> Unit = {},
+    val onThought: (Long) -> Unit = {},
 )
 
 @Composable
-fun ProjectContent(ui: ProjectUi, nextText: TextFieldState, waitingText: TextFieldState, today: LocalDate, actions: ProjectActions, startWaiting: Boolean = false, recheck: RecheckUi = RecheckUi()) {
+fun ProjectContent(
+    ui: ProjectUi,
+    nextText: TextFieldState,
+    waitingText: TextFieldState,
+    today: LocalDate,
+    actions: ProjectActions,
+    startWaiting: Boolean = false,
+    recheck: RecheckUi = RecheckUi(),
+    thoughts: List<com.norgrove.tend.data.db.Thought> = emptyList(),
+) {
     val colors = MaterialTheme.colorScheme
     var menu by remember { mutableStateOf(false) }
     var waiting by remember { mutableStateOf(startWaiting) }
@@ -297,6 +315,11 @@ fun ProjectContent(ui: ProjectUi, nextText: TextFieldState, waitingText: TextFie
                         }
                     }
                 }
+            }
+            // Its moodboard: thoughts kept for this project. Hidden when there are none.
+            if (thoughts.isNotEmpty()) {
+                Heading("Thoughts")
+                com.norgrove.tend.thoughts.ThoughtsRow(thoughts, onOpen = actions.onThought)
             }
             if (ui.ifHard.isNotBlank()) {
                 Spacer(Modifier.height(TendSpacing.section))

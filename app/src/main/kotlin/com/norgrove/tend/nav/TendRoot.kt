@@ -69,6 +69,11 @@ private fun TendNav(start: NavKey, open: String?, onOpened: () -> Unit) {
             if (backStack.lastOrNull() != SennightRoute) backStack.add(SennightRoute)
             onOpened()
         }
+        // Something shared to Tend: back to the main screen, where the capture sheet opens with it.
+        if (open == com.norgrove.tend.capture.ShareInbox.OPEN) {
+            while (backStack.size > 1 && backStack.last() != MainRoute) backStack.removeAt(backStack.lastIndex)
+            onOpened()
+        }
     }
     val enter = TendMotion.slowSpatial<IntOffset>()
     val effects = TendMotion.effects<Float>()
@@ -109,8 +114,10 @@ private fun TendNav(start: NavKey, open: String?, onOpened: () -> Unit) {
                     onOpenProject = { backStack.add(ProjectRoute(it)) },
                     onNewProject = { backStack.add(ProjectSetupRoute()) },
                     onSeason = { backStack.add(SeasonRoute(it)) },
+                    onThoughts = { backStack.add(ThoughtsRoute(it)) },
                 )
             }
+            entry<ThoughtsRoute> { key -> com.norgrove.tend.thoughts.ThoughtsRoute(key.openId, onBack = { backStack.removeLastOrNull() }) }
             entry<HabitRoute> { key ->
                 HabitScreen(anchorId = key.anchorId, onDone = { backStack.removeLastOrNull() })
             }
@@ -131,7 +138,9 @@ private fun TendNav(start: NavKey, open: String?, onOpened: () -> Unit) {
                     onSeason = { id, name -> backStack.add(SeasonRoute(id, name)) },
                 )
             }
-            entry<ProjectRoute> { key -> com.norgrove.tend.projects.ProjectRoute(key.projectId, onBack = { backStack.removeLastOrNull() }) }
+            entry<ProjectRoute> { key ->
+                com.norgrove.tend.projects.ProjectRoute(key.projectId, onBack = { backStack.removeLastOrNull() }, onThought = { backStack.add(ThoughtsRoute(it)) })
+            }
             entry<ProjectSetupRoute> { key ->
                 com.norgrove.tend.projects.ProjectSetupRoute(
                     prefill = key.prefill,

@@ -16,7 +16,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** The steps of Sennight, in their fixed order. Each only shows when it has something in it. */
-enum class Step { INTRO, FEEL, HELPED, PACK, UPKEEP, PROJECTS, AHEAD, NEXT_WEEK, SORTED }
+enum class Step { INTRO, FEEL, HELPED, PACK, UPKEEP, PROJECTS, COMES_BACK, AHEAD, NEXT_WEEK, SORTED }
 
 @Immutable
 data class UpkeepDue(val id: Long, val name: String, val detail: String, val needsBooking: Boolean)
@@ -50,6 +50,8 @@ data class SennightPlan(
     val seasonChecks: List<SeasonCheckUi> = emptyList(),
     val comingUp: String? = null,
     val busy: Boolean = false,
+    /** Now and then, one kept thought from a while ago, to keep or let go (phase 6). */
+    val comingBack: Thought? = null,
 ) {
     /** The steps that have something in them. Sorting thoughts lives inside the upkeep step. */
     val steps: List<Step> = buildList {
@@ -59,12 +61,13 @@ data class SennightPlan(
         if (packing != null) add(Step.PACK)
         if (upkeep.isNotEmpty() || thoughts.isNotEmpty()) add(Step.UPKEEP)
         if (projectSteps.isNotEmpty() || resting.isNotEmpty()) add(Step.PROJECTS)
+        if (comingBack != null) add(Step.COMES_BACK)
         add(Step.AHEAD)
         add(Step.NEXT_WEEK); add(Step.SORTED)
     }
 
     companion object {
-        fun build(snap: TendSnapshot, thoughts: List<Thought>, now: LocalDateTime, zone: ZoneId): SennightPlan {
+        fun build(snap: TendSnapshot, thoughts: List<Thought>, now: LocalDateTime, zone: ZoneId, comingBack: Thought? = null): SennightPlan {
             val today = now.toLocalDate()
             val sunday = Sennight.dayOf(today)
             val nextMonday = Sennight.nextWeekStart(today)
@@ -108,6 +111,7 @@ data class SennightPlan(
                 } else emptyList(),
                 comingUp = com.norgrove.tend.rules.Seasons.comingUp(today, snap.seasonSpecs()),
                 busy = com.norgrove.tend.rules.Seasons.isBusy(nextMonday, snap.seasonSpecs()),
+                comingBack = comingBack,
             )
         }
     }

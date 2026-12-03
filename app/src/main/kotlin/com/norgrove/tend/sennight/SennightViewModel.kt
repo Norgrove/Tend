@@ -53,6 +53,8 @@ data class SennightState(
     val aiLine: String? = null,
     val reflection: com.norgrove.tend.ai.Reflection? = null,
     val reflectionKept: Boolean = false,
+    /** What happened to the thought that came back: "Kept" or "Let go", or null. */
+    val cameBack: String? = null,
 )
 
 @HiltViewModel
@@ -71,7 +73,7 @@ class SennightViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val p = SennightPlan.build(repo.snapshotNow(), repo.waitingThoughtsNow(), LocalDateTime.now(clock), clock.zone)
+            val p = SennightPlan.build(repo.snapshotNow(), repo.waitingThoughtsNow(), LocalDateTime.now(clock), clock.zone, repo.thoughtComingBack())
             plan = p
             state = state.copy(days = p.planned.associate { it.anchorId to it.days }, wake = p.wake.proposed)
         }
@@ -180,7 +182,27 @@ class SennightViewModel @Inject constructor(
         viewModelScope.launch { repo.thoughtToUpkeep(t, everyDays) }
     }
 
-    fun keep(t: Thought) = sorted(t, "Kept for next week")
+    /** Waits for next week's Sennight. */
+    fun keep(t: Thought) = sorted(t, "Next week")
+
+    /** Kept in Thoughts, under Projects (phase 6). */
+    fun keepForGood(t: Thought) {
+        sorted(t, "Kept")
+        viewModelScope.launch { repo.keepThought(t) }
+    }
+
+    /** The thought that came back: kept for a while longer. It rests before it can come back again. */
+    fun keepComingBack() {
+        val t = plan?.comingBack ?: return
+        update { copy(cameBack = "Kept") }
+        viewModelScope.launch { repo.thoughtCameBack(t.id) }
+    }
+
+    fun letComingBackGo() {
+        val t = plan?.comingBack ?: return
+        update { copy(cameBack = "Let go") }
+        viewModelScope.launch { repo.thoughtCameBack(t.id); repo.letThoughtGo(t.id) }
+    }
 
     fun makeProject(t: Thought) {
         sorted(t, "Up next")

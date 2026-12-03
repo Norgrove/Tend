@@ -69,6 +69,7 @@ fun MainScreen(
     onOpenProject: (Long) -> Unit = {},
     onNewProject: () -> Unit = {},
     onSeason: (Long) -> Unit = {},
+    onThoughts: (Long) -> Unit = {},
     capture: CaptureViewModel = hiltViewModel(),
 ) {
     var adding by remember { mutableStateOf(false) }
@@ -91,7 +92,7 @@ fun MainScreen(
                 1 -> WeekRoute(
                     padding,
                     WeekActions(
-                        onEdit = { capture.startEdit(it.id, it.text) },
+                        onEdit = { capture.startEdit(it.id, it.words) },
                         onClear = { capture.clear(it.id) },
                         onStartSennight = onStartSennight,
                         onAdd = { adding = true },
@@ -106,7 +107,7 @@ fun MainScreen(
                 )
                 else -> com.norgrove.tend.projects.ProjectsRoute(
                     padding,
-                    com.norgrove.tend.projects.ProjectsActions(onNew = onNewProject, onOpen = onOpenProject, onSeason = onSeason),
+                    com.norgrove.tend.projects.ProjectsActions(onNew = onNewProject, onOpen = onOpenProject, onSeason = onSeason, onThoughts = onThoughts),
                 )
             }
         }
@@ -128,10 +129,23 @@ fun MainScreen(
                 onEditSave = capture::saveEdit,
                 onEditClear = capture::clearEditing,
                 onEditClose = capture::stopEdit,
+                photoName = capture.photo?.name,
+                photoColour = capture.photo?.colour,
+                link = capture.link,
+                canSave = capture.canSave,
+                onAddPhoto = { capture.addPhoto(it) },
+                onRemoveAttachment = capture::removeAttachment,
             )
         }
         // "Cleared", with Undo, just above the nav bar.
         val snackbars = remember { SnackbarHostState() }
+        // A share lands on Week, beside the other thoughts waiting for Sennight.
+        LaunchedEffect(capture.fromShare) {
+            if (capture.fromShare) {
+                tab = 1
+                capture.shareShown()
+            }
+        }
         LaunchedEffect(capture.cleared) {
             if (capture.cleared != null) {
                 val result = snackbars.showSnackbar(Copy.CLEARED, actionLabel = Copy.UNDO, duration = SnackbarDuration.Short)

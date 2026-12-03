@@ -60,23 +60,35 @@ import javax.inject.Inject
 class ProjectsViewModel @Inject constructor(repo: TendRepository, clock: Clock) : ViewModel() {
     val ui: StateFlow<ProjectsTabUi?> = repo.snapshot().map { ProjectsBuilder.tab(it, LocalDate.now(clock)) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The newest kept thoughts, for the quiet row at the bottom. */
+    val thoughts: StateFlow<List<com.norgrove.tend.data.db.Thought>> = repo.keptThoughts().map { it.take(3) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 }
 
 data class ProjectsActions(
     val onNew: () -> Unit = {},
     val onOpen: (Long) -> Unit = {},
     val onSeason: (Long) -> Unit = {},
+    /** Opens Thoughts, with that thought open, or the grid for 0. */
+    val onThoughts: (Long) -> Unit = {},
 )
 
 @Composable
 fun ProjectsRoute(padding: PaddingValues, actions: ProjectsActions, vm: ProjectsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
-    ui?.let { ProjectsContent(it, padding, actions) }
+    val thoughts by vm.thoughts.collectAsStateWithLifecycle()
+    ui?.let { ProjectsContent(it, padding, actions, thoughts) }
 }
 
 /** Projects: what's on the go, what's up next, and the seasons ahead. Empty sections are hidden. */
 @Composable
-fun ProjectsContent(ui: ProjectsTabUi, padding: PaddingValues, actions: ProjectsActions = ProjectsActions()) {
+fun ProjectsContent(
+    ui: ProjectsTabUi,
+    padding: PaddingValues,
+    actions: ProjectsActions = ProjectsActions(),
+    thoughts: List<com.norgrove.tend.data.db.Thought> = emptyList(),
+) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(
@@ -143,6 +155,11 @@ fun ProjectsContent(ui: ProjectsTabUi, padding: PaddingValues, actions: Projects
                         GroupedRow(name, onClick = { actions.onOpen(id) })
                     }
                 }
+            }
+            // Kept thoughts: the newest three, quietly. Tapping the heading row opens them all.
+            if (thoughts.isNotEmpty()) {
+                Heading("Thoughts")
+                com.norgrove.tend.thoughts.ThoughtsRow(thoughts, onOpen = actions.onThoughts)
             }
         }
     }

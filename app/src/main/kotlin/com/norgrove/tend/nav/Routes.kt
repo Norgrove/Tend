@@ -28,3 +28,6 @@ import kotlinx.serialization.Serializable
 @Serializable data class SeasonRoute(val seasonId: Long = 0L, val prefill: String? = null) : NavKey
 
 @Serializable data object ClaudeRoute : NavKey
+
+/** Kept thoughts: the grid, or one thought open when [openId] isn't 0. */
+@Serializable data class ThoughtsRoute(val openId: Long = 0L) : NavKey

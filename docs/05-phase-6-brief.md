@@ -15,7 +15,7 @@ Mock (four screens, light theme): https://claude.ai/artifact/2JAScrfw8not2BmmZGt
 - **The Thoughts grid.** Two columns, masonry, 8 between cards. Search at the top (words, plus colour swatches taken from the photos). No dates, counts or labels on the grid.
 - **A thought, opened.** The photo or words large, the line written with it, when it was kept ("Kept 3 December"), the project it belongs to as a chip, the link's Open button for a link, and two actions: Add to project and Let go (a state, with Undo, like Clear).
 - **Per-project moodboard.** A project screen shows its kept thoughts, hidden when it has none.
-- **One thing comes back.** At most once a month, Sennight may show one thought kept a while ago, with Keep it and Let it go. It only shows when there's something to show.
+- **One thing comes back.** At most once a month, Sennight may show one thought kept a while ago, with Keep it and Let it go. It only shows when there's something to show: kept at least 60 days ago, not back in the last 180 days, and nothing came back in the last 28. Ones that never came back go first, oldest first.
 
 ## Out of scope
 
@@ -49,8 +49,8 @@ All cards are `surface-container-lowest` with the grain, an `outline-variant` ed
 
 ## Data
 
-- `Thought` gains four optional fields: `imagePath`, `url`, `projectId`, `keptOn`. `turnedInto` gains "kept". Letting a kept thought go sets `turnedInto` to "cleared", like Clear. One Room migration, tested, no new table.
-- Photos are copied into Tend's private storage and downscaled to about 1600px on the long edge. Swatch colours come from AndroidX Palette, on the phone.
+- `Thought` gains optional fields: `imagePath`, `url`, `linkTitle`, `colour`, `projectId`, `keptOn`, `cameBackOn`. `turnedInto` gains "kept". Letting a kept thought go sets `turnedInto` to "cleared", like Clear. One Room migration, tested, no new table.
+- Photos are copied into Tend's private storage and downscaled to about 1600px on the long edge. Each photo's main colour is worked out in plain code on the phone (no Palette library) and stored, so search by colour needs no decoding.
 - The masonry grid is Compose's `LazyVerticalStaggeredGrid`. No new library.
 
 ## Backups

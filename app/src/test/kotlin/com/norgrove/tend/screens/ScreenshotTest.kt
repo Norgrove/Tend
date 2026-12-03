@@ -380,4 +380,57 @@ class ScreenshotTest(private val mode: Mode) {
         return TendRepository(db.dao(), Clock.system(ZoneId.of("Europe/London")))
     }
 
+
+    // Phase 6: visual thoughts. Photos show as their colour here: there are no photo files in tests.
+
+    private val kept: List<com.norgrove.tend.data.db.Thought> get() {
+        val at = java.time.Instant.parse("2026-12-01T09:00:00Z")
+        val on = java.time.LocalDate.of(2026, 12, 1)
+        fun t(id: Long, text: String, image: String? = null, colour: Long? = null, url: String? = null, title: String? = null) =
+            com.norgrove.tend.data.db.Thought(id = id, text = text, created = at, turnedInto = "kept", imagePath = image, colour = colour?.toInt(), url = url, linkTitle = title, keptOn = on, projectId = if (id == 1L) 1L else null)
+        return listOf(
+            t(1, "", image = "a.jpg", colour = 0xFFA9BEA3),
+            t(2, "Check when touch rugby restarts"),
+            t(3, "", url = "https://example.com/page", title = "A shared page"),
+            t(4, "", image = "b.jpg", colour = 0xFF9FB0B8),
+            t(5, "", image = "c.jpg", colour = 0xFFD8CBB6),
+        )
+    }
+
+    @Test fun projectsTabWithThoughts() = shootAll("ProjectsTab-thoughts") {
+        val (snap, now) = TodayFixtures.projects
+        TendPage {
+            com.norgrove.tend.projects.ProjectsContent(
+                com.norgrove.tend.projects.ProjectsBuilder.tab(snap, now.toLocalDate()),
+                androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp),
+                thoughts = kept.take(3),
+            )
+            TendNavBar(tabs, 2, {}, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+
+    private fun thoughtsUi() = kept.let { k ->
+        com.norgrove.tend.thoughts.ThoughtsUi(
+            all = k,
+            visible = k,
+            swatches = k.mapNotNull { it.colour?.let(com.norgrove.tend.rules.Swatch::of) }.distinct().sortedBy { it.ordinal },
+            projects = listOf(1L to "Learn to drive"),
+            projectNames = mapOf(1L to "Learn to drive"),
+        )
+    }
+
+    @Test fun thoughtsGrid() = shootAll("Thoughts") {
+        com.norgrove.tend.thoughts.ThoughtsContent(thoughtsUi(), openId = 0L, onBack = {})
+    }
+
+    @Test fun thoughtOpen() = shootAll("ThoughtOpen") {
+        com.norgrove.tend.thoughts.ThoughtsContent(thoughtsUi(), openId = 1L, onBack = {})
+    }
+
+    @Test fun sennightComesBack() = shootAll("Sennight-comes-back") {
+        val (snap, now) = TodayFixtures.sennight
+        val p = com.norgrove.tend.sennight.SennightPlan.build(snap, TodayFixtures.thoughts, now, TodayFixtures.zone, comingBack = kept[1])
+        val s = com.norgrove.tend.sennight.SennightState(step = p.steps.indexOf(com.norgrove.tend.sennight.Step.COMES_BACK), wake = p.wake.proposed)
+        com.norgrove.tend.sennight.SennightContent(p, s, TextFieldState(), "", com.norgrove.tend.sennight.SennightActions())
+    }
 }
